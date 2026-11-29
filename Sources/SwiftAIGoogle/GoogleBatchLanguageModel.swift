@@ -737,17 +737,22 @@ func googleLanguageModelSupportedURLs(baseURL: String, modelID: String?) -> [Str
 }
 
 private func googleBatchSupportedURLs(baseURL: String) -> [String: [AISupportedURLPattern]] {
-    let defaultFilesPrefix = "https://generativelanguage.googleapis.com/v1beta/files/"
-    let configuredFilesPrefix = "\(withoutTrailingSlash(baseURL).lowercased())/files/"
     return [
         "*": [
-            AISupportedURLPattern { value in
-                let value = value.lowercased()
-                return value.hasPrefix(defaultFilesPrefix) || value.hasPrefix(configuredFilesPrefix)
-            },
+            googleFilesAPIURLPattern(baseURL: baseURL),
             AISupportedURLPattern(googleBatchSupportedYouTubeURL)
         ]
     ]
+}
+
+let googleFilesAPIURLPrefix = "https://generativelanguage.googleapis.com/v1beta/files/"
+
+func googleFilesAPIURLPattern(baseURL: String) -> AISupportedURLPattern {
+    let configured = "\(withoutTrailingSlash(baseURL).lowercased())/files/"
+    return AISupportedURLPattern { value in
+        let url = value.lowercased()
+        return url.hasPrefix(googleFilesAPIURLPrefix) || url.hasPrefix(configured)
+    }
 }
 
 private func googleBatchSupportedYouTubeURL(_ value: String) -> Bool {

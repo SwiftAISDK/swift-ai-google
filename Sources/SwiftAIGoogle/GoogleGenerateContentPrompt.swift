@@ -14,8 +14,8 @@ struct GooglePromptConversionOptions {
     var includeFunctionCallIDs: Bool = true
     var supportsGoogleCloudStorageToolResults: Bool = false
 
-    var isGemini3Model: Bool { googleMessageTargetIsGemini3(modelID) }
-    var supportsFunctionResponseParts: Bool { googleMessageTargetIsGemini3(modelID) }
+    var requiresThoughtSignatures: Bool { googleModelCapabilities(for: modelID).requiresThoughtSignatures }
+    var supportsFunctionResponseParts: Bool { googleSupportsFunctionResponseParts(modelID) }
     var isVertexLike: Bool { !providerOptionsNames.contains("google") }
 }
 
@@ -61,7 +61,7 @@ func googleGenerateContentPrompt(
                     contents[last]["parts"] = .array(lastParts)
                     continue
                 }
-                parts.append(contentsOf: googleGenerateContentToolResultParts(result, options: options))
+                parts.append(contentsOf: try googleGenerateContentToolResultParts(result, options: options))
             }
             contents.append(["role": "user", "parts": .array(parts)])
         default:
@@ -114,7 +114,7 @@ public func googleGenerateContentMessageJSON(
             if let serverTool = googleServerToolMetadata(from: result.providerMetadata, providerOptionsNames: providerOptionsNames) {
                 parts.append(googleServerToolResponsePart(result, serverTool: serverTool, providerOptionsNames: providerOptionsNames))
             } else {
-                parts.append(contentsOf: googleGenerateContentToolResultParts(result, options: options))
+                parts.append(contentsOf: try googleGenerateContentToolResultParts(result, options: options))
             }
         }
         converted = ["role": "user", "parts": .array(parts)]
@@ -143,20 +143,19 @@ private func googleGenerateContentMessageObject(
 }
 
 private func googleUserParts(_ part: AIContentPart, options: GooglePromptConversionOptions) throws -> [JSONValue] {
-    func withVideoMetadata(_ value: [String: JSONValue]) throws -> [JSONValue] {
+    func withFileOptions(_ value: [String: JSONValue]) throws -> [JSONValue] {
         var value = value
-        if let metadata = try googleVideoMetadata(part.providerMetadata, providerOptionsNames: options.providerOptionsNames) {
-            value["videoMetadata"] = metadata
-        }
+        let fields = try googleFilePartFields(part.providerMetadata, providerOptionsNames: options.providerOptionsNames)
+        value.merge(fields) { _, newValue in newValue }
         return [.object(value)]
     }
     switch part {
     case let .text(text, _), let .reasoning(text, _):
         return [.object(["text": .string(text)])]
     case let .imageURL(url, _):
-        return try withVideoMetadata(["fileData": .object(["fileUri": .string(url)])])
+        return try withFileOptions(["fileData": .object(["fileUri": .string(url)])])
     case let .data(mimeType, data, _), let .file(mimeType, data, _, _):
-        return try withVideoMetadata([
+        return try withFileOptions([
             "inlineData": .object([
                 "mimeType": .string(try resolveFullMediaType(mediaType: mimeType, data: data)),
                 "data": .string(data.base64EncodedString())
@@ -166,7 +165,7 @@ private func googleUserParts(_ part: AIContentPart, options: GooglePromptConvers
         guard !options.isVertexLike else {
             throw AIError.invalidArgument(argument: "prompt", message: "'file parts with provider references' functionality not supported.")
         }
-        return try withVideoMetadata([
+        return try withFileOptions([
             "fileData": .object([
                 "mimeType": .string(mimeType),
                 "fileUri": .string(try resolveProviderReference(reference, provider: "google"))
@@ -176,7 +175,7 @@ private func googleUserParts(_ part: AIContentPart, options: GooglePromptConvers
         var state = GooglePromptConversionState()
         return [googleFunctionCallPart(call, options: options, skipMissingSignatureMitigation: true, state: &state)]
     case let .toolResult(result):
-        return googleGenerateContentToolResultParts(result, options: options)
+        return try googleGenerateContentToolResultParts(result, options: options)
     case .reasoningFile, .custom, .toolApprovalRequest, .toolApprovalResponse:
         return []
     }
@@ -270,7 +269,7 @@ private func googleFunctionCallPart(
     let providerOptions = googlePartProviderOptions(call.providerMetadata, providerOptionsNames: options.providerOptionsNames)
     let thoughtSignature = providerOptions?["thoughtSignature"].flatMap(googleSignatureString)
     var effectiveSignature = thoughtSignature
-    if effectiveSignature == nil, options.isGemini3Model, !skipMissingSignatureMitigation {
+    if effectiveSignature == nil, options.requiresThoughtSignatures, !skipMissingSignatureMitigation {
         state.missingSignatureToolNames.append(call.name)
         effectiveSignature = googleSkipThoughtSignatureValidator
     }
@@ -346,12 +345,12 @@ func googleNormalizedToolOutput(_ result: AIToolResult) -> GoogleToolOutput {
 func googleGenerateContentToolResultParts(
     _ result: AIToolResult,
     options: GooglePromptConversionOptions
-) -> [JSONValue] {
+) throws -> [JSONValue] {
     let output = googleNormalizedToolOutput(result)
     if output.type == "content" {
         let content = output.value?.arrayValue ?? []
         return options.supportsFunctionResponseParts
-            ? [googleFunctionResponseWithParts(result, content: content, options: options)]
+            ? [try googleFunctionResponseWithParts(result, content: content, options: options)]
             : googleLegacyFunctionResponseParts(result, content: content, options: options)
     }
 
@@ -387,7 +386,7 @@ private func googleFunctionResponseWithParts(
     _ result: AIToolResult,
     content: [JSONValue],
     options: GooglePromptConversionOptions
-) -> JSONValue {
+) throws -> JSONValue {
     var functionResponseParts: [JSONValue] = []
     var responseTextParts: [String] = []
     for item in content {
@@ -395,36 +394,52 @@ private func googleFunctionResponseWithParts(
         case "text":
             responseTextParts.append(item["text"]?.stringValue ?? "")
         default:
-            guard let file = GoogleToolResultFile(item) else {
+            guard let file = GooglePromptFile(toolContent: item) else {
                 responseTextParts.append(googleJSONString(item) ?? "")
                 continue
             }
+            var fields = try googleFilePartFields(
+                file.providerMetadata,
+                providerOptionsNames: options.providerOptionsNames
+            )
             switch file.source {
             case let .base64(data):
-                functionResponseParts.append(.object(["inlineData": .object([
+                fields["inlineData"] = .object([
                     "mimeType": .string(file.resolvedMediaType(base64: data)),
                     "data": .string(data)
-                ])]))
+                ])
             case let .url(url):
                 if let dataURL = googleParseBase64DataURL(url) {
-                    functionResponseParts.append(.object(["inlineData": .object([
+                    fields["inlineData"] = .object([
                         "mimeType": .string(dataURL.mediaType),
                         "data": .string(dataURL.data)
-                    ])]))
-                } else if options.supportsGoogleCloudStorageToolResults,
-                          isFullMediaType(file.mediaType),
-                          url.hasPrefix("gs://"),
-                          googleVertexSupportsCloudStorageToolResultMediaType(file.mediaType) {
-                    functionResponseParts.append(.object(["fileData": .object([
+                    ])
+                } else if isFullMediaType(file.mediaType),
+                          googleSupportsFunctionResponseURL(url, mediaType: file.mediaType, options: options) {
+                    fields["fileData"] = .object([
                         "mimeType": .string(file.mediaType),
                         "fileUri": .string(url)
-                    ])]))
+                    ])
                 } else {
                     responseTextParts.append(googleJSONString(item) ?? "")
+                    continue
                 }
-            case .other:
+            case let .reference(reference) where !options.isVertexLike:
+                guard isFullMediaType(file.mediaType) else {
+                    throw AIError.invalidArgument(
+                        argument: "mediaType",
+                        message: "File of media type \"\(file.mediaType)\" must specify a subtype when using a provider reference."
+                    )
+                }
+                fields["fileData"] = .object([
+                    "mimeType": .string(file.mediaType),
+                    "fileUri": .string(try resolveProviderReference(reference, provider: "google"))
+                ])
+            case .text, .reference, .other:
                 responseTextParts.append(googleJSONString(item) ?? "")
+                continue
             }
+            functionResponseParts.append(.object(fields))
         }
     }
 
@@ -452,7 +467,7 @@ private func googleLegacyFunctionResponseParts(
             parts.append(.object(["functionResponse": .object(googleFunctionResponseEnvelope(result, options: options, response: response))]))
             continue
         }
-        if let file = GoogleToolResultFile(item), case let .base64(data) = file.source {
+        if let file = GooglePromptFile(toolContent: item), case let .base64(data) = file.source {
             let topLevel = file.mediaType.split(separator: "/", maxSplits: 1).first.map(String.init) ?? file.mediaType
             parts.append(.object(["inlineData": .object([
                 "mimeType": .string(file.resolvedMediaType(base64: data)),
@@ -466,24 +481,43 @@ private func googleLegacyFunctionResponseParts(
     return parts
 }
 
-/// A file entry of a `content` tool output. Accepts the V4 shape
-/// (`{type: "file", mediaType, data: {type: "data" | "url", ...}}`) and the
-/// legacy flat shapes (`image-data`, `file-data`, `image-url`, `file-url`).
-private struct GoogleToolResultFile {
+private func googleSupportsFunctionResponseURL(
+    _ url: String,
+    mediaType: String,
+    options: GooglePromptConversionOptions
+) -> Bool {
+    if !options.isVertexLike, url.hasPrefix(googleFilesAPIURLPrefix) { return true }
+    return options.supportsGoogleCloudStorageToolResults
+        && url.hasPrefix("gs://")
+        && googleVertexSupportsCloudStorageToolResultMediaType(mediaType)
+}
+
+struct GooglePromptFile {
     enum Source {
         case base64(String)
         case url(String)
+        case reference(AIProviderReference)
+        case text(String)
         case other
     }
 
     var mediaType: String
     var source: Source
+    var providerMetadata: [String: JSONValue]
 
-    init?(_ item: JSONValue) {
+    init(mediaType: String, source: Source, providerMetadata: [String: JSONValue]) {
+        self.mediaType = mediaType
+        self.source = source
+        self.providerMetadata = providerMetadata
+    }
+
+    /// Accept V4 content parts and legacy flat image and file parts.
+    init?(toolContent item: JSONValue) {
         guard let type = item["type"]?.stringValue else { return nil }
+        providerMetadata = item["providerOptions"]?.objectValue ?? item["providerMetadata"]?.objectValue ?? [:]
         switch type {
         case "file", "media":
-            guard let mediaType = item["mediaType"]?.stringValue else { return nil }
+            guard let mediaType = item["mediaType"]?.stringValue ?? item["media_type"]?.stringValue else { return nil }
             self.mediaType = mediaType
             if let data = item["data"]?.stringValue {
                 source = .base64(data)
@@ -493,6 +527,10 @@ private struct GoogleToolResultFile {
                     source = data["data"]?.stringValue.map(Source.base64) ?? .other
                 case "url":
                     source = data["url"]?.stringValue.map(Source.url) ?? .other
+                case "reference":
+                    source = .reference(data["reference"]?.objectValue?.compactMapValues(\.stringValue) ?? [:])
+                case "text":
+                    source = data["text"]?.stringValue.map(Source.text) ?? .other
                 default:
                     source = .other
                 }
@@ -521,7 +559,7 @@ private struct GoogleToolResultFile {
 
 /// A Cloud Storage `fileData` part for a supported tool-result file URL.
 func googleCloudStorageFileDataFromToolContent(_ contentPart: JSONValue) -> JSONValue? {
-    guard let file = GoogleToolResultFile(contentPart),
+    guard let file = GooglePromptFile(toolContent: contentPart),
           case let .url(url) = file.source,
           url.hasPrefix("gs://"),
           isFullMediaType(file.mediaType),
@@ -567,6 +605,10 @@ func googleContainsJSONSchemaReference(_ value: JSONValue) -> Bool {
 
 public func googleMessageTargetIsGemini3(_ modelID: String) -> Bool {
     googleModelCapabilities(for: modelID).usesGemini3Features
+}
+
+@_spi(Vertex) public func googleSupportsFunctionResponseParts(_ modelID: String) -> Bool {
+    googleModelCapabilities(for: modelID).supportsFunctionResponseParts
 }
 
 func googleMissingThoughtSignatureWarning(toolNames: [String]) -> AIWarning? {

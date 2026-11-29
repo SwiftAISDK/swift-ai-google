@@ -8,6 +8,11 @@ struct GoogleModelCapabilities: Equatable, Sendable {
     var supportsGemini2Tools: Bool
     var supportsFileSearch: Bool
     var usesGemini3Features: Bool
+    var hasNativeFunctionTools = true
+
+    var supportsMixedTools: Bool { usesGemini3Features && hasNativeFunctionTools }
+    var supportsFunctionResponseParts: Bool { usesGemini3Features && hasNativeFunctionTools }
+    var requiresThoughtSignatures: Bool { usesGemini3Features && hasNativeFunctionTools }
 }
 
 func googleModelCapabilities(for modelID: String) -> GoogleModelCapabilities {
@@ -37,7 +42,8 @@ func googleModelCapabilities(for modelID: String) -> GoogleModelCapabilities {
         supportsGemini2Tools: (isGeminiModel && !isKnownPreGemini2Model)
             || normalizedModelID.contains("nano-banana"),
         supportsFileSearch: isGemini25Model || usesGemini3Features,
-        usesGemini3Features: usesGemini3Features
+        usesGemini3Features: usesGemini3Features,
+        hasNativeFunctionTools: modelID != "gemini-nano-banana-2.1"
     )
 }
 

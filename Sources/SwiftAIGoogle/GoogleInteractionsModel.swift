@@ -8,6 +8,7 @@ public final class GoogleInteractionsLanguageModel: LanguageModel, @unchecked Se
     public let providerID: String
     public let modelID: String
     public var telemetryRedactor: AITelemetryRedactor? { googleRedactInteractionsTelemetry }
+    public var supportedURLs: [String: [AISupportedURLPattern]] { googleInteractionsSupportedURLs() }
     private let agent: String?
     private let config: GoogleModelConfiguration
 

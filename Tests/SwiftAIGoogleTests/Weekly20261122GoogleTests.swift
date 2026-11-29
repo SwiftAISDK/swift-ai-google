@@ -62,7 +62,7 @@ private actor GoogleInteractionsTelemetryRecorder: Telemetry.Integration {
         #expect(body["generationConfig"]?["thinkingConfig"]?["thinkingLevel"] == .string(expected))
     }
 
-    @Test(arguments: ["gemini-4-hydrogen", "gemini-4-hydrogen-eap", "gemini-4-neon"])
+    @Test(arguments: ["gemini-4-hydrogen", "gemini-4-hydrogen-eap", "gemini-4-hydrogen-001", "gemini-4-neon"])
     func interactionsPassesExplicitXhighThinkingLevel(modelID: String) async throws {
         let transport = RecordingTransport(response: try basicInteractionsResponse())
         let result = try await provider(transport).interactionsModel(modelID).generate(.init(

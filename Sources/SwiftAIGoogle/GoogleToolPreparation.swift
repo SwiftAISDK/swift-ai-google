@@ -32,14 +32,14 @@ public func googlePrepareTools(
         return object["type"]?.stringValue == "provider" || object["id"]?.stringValue?.hasPrefix("google.") == true
     }
 
-    if hasFunctionTools, hasProviderTools, !capabilities.usesGemini3Features {
+    if hasFunctionTools, hasProviderTools, !capabilities.supportsMixedTools {
         warnings.append(AIWarning(type: "unsupported", feature: "combination of function and provider-defined tools"))
     }
     // The non-Vertex 'vertex_rag_store' warning is raised with the other
     // request warnings (googlePrepareGenerateContentOptions), like upstream.
 
     if hasProviderTools {
-        if hasFunctionTools, capabilities.usesGemini3Features, !providerTools.isEmpty {
+        if hasFunctionTools, capabilities.supportsMixedTools, !providerTools.isEmpty {
             var prepared = providerTools
             prepared.append(.object(["functionDeclarations": .array(functionDeclarations)]))
             // Combined provider/function tools keep VALIDATED for `auto`.

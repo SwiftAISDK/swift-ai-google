@@ -176,12 +176,14 @@ public func googlePrepareJSONResponseToolRequest(
     var request = request
     if (choice?["type"]?.stringValue ?? choice?.stringValue) == "none" { request.tools = request.tools.filter { name, value in value["type"]?.stringValue != "provider" && !(value["id"]?.stringValue ?? name).hasPrefix("google.") } }
     let choiceType = choice?["type"]?.stringValue ?? choice?.stringValue
+    let capabilities = googleModelCapabilities(for: modelID)
     guard case let .json(schema?, _, description) = request.responseFormat,
           request.tools.contains(where: { name, schema in
               schema["type"]?.stringValue != "provider" && !(schema["id"]?.stringValue ?? name).hasPrefix("google.")
           }),
           modelID.range(of: #"(^|/)gemini-"#, options: [.regularExpression, .caseInsensitive]) != nil,
-          !googleModelCapabilities(for: modelID).usesGemini3Features || choiceType == "required" || choiceType == "tool" else {
+          capabilities.hasNativeFunctionTools,
+          !capabilities.usesGemini3Features || choiceType == "required" || choiceType == "tool" else {
         return (request, nil)
     }
     var name = "json"

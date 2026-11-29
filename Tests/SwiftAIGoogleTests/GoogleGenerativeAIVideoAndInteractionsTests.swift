@@ -732,6 +732,15 @@ import Testing
     ))
     let provider = try AIProviders.google(configuration: GoogleProviderSettings(apiKey: "key", transport: transport))
     let model = provider.interactionsModel("gemini-3.8-flash")
+    let invalidVideo = AIContentPart.providerReference(
+        mimeType: "video/mp4",
+        reference: ["google": "https://example.test/invalid.mp4"],
+        providerMetadata: ["google": ["processing": "invalid"]]
+    )
+    await #expect(throws: AIError.self) {
+        _ = try await model.generate(.init(messages: [.init(role: .user, content: [invalidVideo])]))
+    }
+    #expect(await transport.requests().isEmpty)
     let assistant = AIMessage(role: .assistant, content: [
         .custom(
             ["kind": "google.processing_call"],
@@ -759,11 +768,6 @@ import Testing
                         "endOffset": 1_500,
                         "fps": 0.5
                     ]]]
-                ),
-                .providerReference(
-                    mimeType: "video/mp4",
-                    reference: ["google": "https://example.test/invalid.mp4"],
-                    providerMetadata: ["google": ["processing": "invalid"]]
                 )
             ]),
             assistant
@@ -782,9 +786,7 @@ import Testing
     ))
 
     #expect(result.text == "ok")
-    #expect(result.warnings.contains {
-        $0.type == "other" && $0.message?.contains("invalid providerOptions.google.processing") == true
-    })
+    #expect(result.warnings.isEmpty)
     let body = try decodeJSONBody(try #require((await transport.requests()).first?.body))
     let videos = try #require(body["input"]?[0]?["content"]?.arrayValue)
     #expect(videos[0]["type"]?.stringValue == "video")
@@ -795,7 +797,7 @@ import Testing
     #expect(videos[1]["processing"]?["start_offset"]?.stringValue == "1200s")
     #expect(videos[1]["processing"]?["end_offset"]?.stringValue == "1500s")
     #expect(videos[1]["processing"]?["fps"]?.doubleValue == 0.5)
-    #expect(videos[2]["processing"] == nil)
+    #expect(videos.count == 2)
     #expect(body["response_modalities"]?[0]?.stringValue == "video")
     #expect(body["response_format"]?[0]?["type"]?.stringValue == "video")
     #expect(body["response_format"]?[0]?["aspect_ratio"]?.stringValue == "16:9")
@@ -938,7 +940,7 @@ import Testing
     let body = try decodeJSONBody(try #require((await transport.requests()).first?.body))
     let input = try #require(body["input"]?.arrayValue)
     #expect(input.map { $0["type"]?.stringValue } == [
-        "user_input", "model_output", "thought", "thought", "model_output", "function_call", "model_output", "user_input"
+        "user_input", "model_output", "thought", "thought", "model_output", "function_call", "model_output", "function_result"
     ])
     #expect(input[1]["content"]?[0]?["text"]?.stringValue == "Before thought.")
     #expect(input[2]["signature"]?.stringValue == "thought-signature")
@@ -951,7 +953,7 @@ import Testing
     #expect(input[5]["arguments"]?["location"]?.stringValue == "Tokyo")
     #expect(input[5]["signature"]?.stringValue == "call-signature")
     #expect(input[6]["content"]?[0]?["text"]?.stringValue == "After tool.")
-    let functionResult = try #require(input[7]["content"]?[0])
+    let functionResult = input[7]
     #expect(functionResult["type"]?.stringValue == "function_result")
     #expect(functionResult["call_id"]?.stringValue == "call-weather")
     #expect(functionResult["name"]?.stringValue == "getWeather")

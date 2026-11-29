@@ -67,12 +67,12 @@ import SwiftAITransport
     }
 }
 
-private func weeklyInteractionsJSONResponse() throws -> AIHTTPResponse {
+func weeklyInteractionsJSONResponse() throws -> AIHTTPResponse {
     let url = try #require(Bundle.module.url(forResource: "interactions-basic", withExtension: "json"))
     return AIHTTPResponse(statusCode: 200, headers: ["content-type": "application/json"], body: try Data(contentsOf: url))
 }
 
-private func weeklyInteractionsStreamResponse() throws -> AIHTTPResponse {
+func weeklyInteractionsStreamResponse() throws -> AIHTTPResponse {
     let url = try #require(Bundle.module.url(forResource: "interactions-basic.chunks", withExtension: "txt"))
     let chunks = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
     return sseResponse(chunks.map { "data: \($0)\n\n" }.joined())

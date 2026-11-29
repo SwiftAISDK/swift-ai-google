@@ -3,6 +3,26 @@ import SwiftAIProvider
 import SwiftAITransport
 import SwiftAIProviderUtilities
 
+@_spi(Vertex) public func googleInteractionsSupportedURLs() -> [String: [AISupportedURLPattern]] {
+    let http = AISupportedURLPattern { url in
+        ["https://", "http://"].contains { url.hasPrefix($0) && url.count > $0.count }
+    }
+    return [
+        "*": [AISupportedURLPattern { $0.hasPrefix(googleFilesAPIURLPrefix) }],
+        "image/*": [http],
+        "application/pdf": [http],
+        "audio/*": [http],
+        "video/*": [
+            AISupportedURLPattern { url in
+                url.range(
+                    of: #"^https?://(?:(?:www\.)?youtube\.com/watch\?v=|youtu\.be/).+"#,
+                    options: .regularExpression
+                ) != nil
+            },
+            AISupportedURLPattern { $0.hasPrefix("gs://") && $0.count > "gs://".count }
+        ]
+    ]
+}
 
 public func googleInteractionsHeaders(_ requestHeaders: [String: String]) -> [String: String] {
     requestHeaders
@@ -266,7 +286,7 @@ func googleInteractionsSteps(
         flushModelOutput()
         return steps
     case .tool:
-        let content = try message.content.compactMap { part -> JSONValue? in
+        return try message.content.compactMap { part -> JSONValue? in
             guard case let .toolResult(result) = part else {
                 warnings.append(AIWarning(
                     type: "other",
@@ -274,12 +294,8 @@ func googleInteractionsSteps(
                 ))
                 return nil
             }
-            return try googleInteractionsFunctionResult(result, warnings: &warnings)
+            return try googleInteractionsFunctionResult(result, mediaResolution: mediaResolution, warnings: &warnings)
         }
-        return content.isEmpty ? [] : [.object([
-            "type": .string("user_input"),
-            "content": .array(content)
-        ])]
     case .system:
         return []
     }
@@ -301,9 +317,14 @@ private func googleInteractionsToolArguments(_ arguments: String) -> JSONValue {
 
 private func googleInteractionsFunctionResult(
     _ result: AIToolResult,
+    mediaResolution: String?,
     warnings: inout [AIWarning]
 ) throws -> JSONValue {
-    let converted = try googleInteractionsFunctionResultValue(result, warnings: &warnings)
+    let converted = try googleInteractionsFunctionResultValue(
+        result,
+        mediaResolution: mediaResolution,
+        warnings: &warnings
+    )
     var block: [String: JSONValue] = [
         "type": .string("function_result"),
         "call_id": .string(result.toolCallID),
@@ -321,6 +342,7 @@ private func googleInteractionsFunctionResult(
 
 private func googleInteractionsFunctionResultValue(
     _ result: AIToolResult,
+    mediaResolution: String?,
     warnings: inout [AIWarning]
 ) throws -> (value: JSONValue, isError: Bool) {
     let output = result.modelOutput ?? result.result
@@ -340,7 +362,7 @@ private func googleInteractionsFunctionResultValue(
         return (.string(object["reason"]?.stringValue ?? "Tool execution denied by user."), true)
     case "content":
         let blocks = try (object["value"]?.arrayValue ?? []).compactMap { item in
-            try googleInteractionsFunctionResultContent(item, warnings: &warnings)
+            try googleInteractionsFunctionResultContent(item, mediaResolution: mediaResolution, warnings: &warnings)
         }
         return (.array(blocks), false)
     default:
@@ -350,6 +372,7 @@ private func googleInteractionsFunctionResultValue(
 
 private func googleInteractionsFunctionResultContent(
     _ item: JSONValue,
+    mediaResolution: String?,
     warnings: inout [AIWarning]
 ) throws -> JSONValue? {
     switch item["type"]?.stringValue {
@@ -359,52 +382,21 @@ private func googleInteractionsFunctionResultContent(
             "text": .string(item["text"]?.stringValue ?? "")
         ])
     case "file":
-        let mediaType = item["mediaType"]?.stringValue ?? item["media_type"]?.stringValue ?? ""
-        guard mediaType.split(separator: "/").first == "image" else {
+        guard let file = GooglePromptFile(toolContent: item) else {
             warnings.append(AIWarning(
                 type: "other",
-                message: "google.interactions: tool-result file with mediaType \"\(mediaType)\" is not supported (Interactions `function_result.result` accepts only text and image content); part dropped."
+                message: "google.interactions: malformed tool-result file part; part dropped."
             ))
             return nil
         }
-        guard let data = item["data"]?.objectValue,
-              let dataType = data["type"]?.stringValue else {
+        if case .text = file.source, file.mediaType.split(separator: "/").first == "image" {
             warnings.append(AIWarning(
                 type: "other",
-                message: "google.interactions: malformed tool-result image file part; part dropped."
+                message: "google.interactions: tool-result image part with `data.type === \"text\"` is not representable as an image; part dropped."
             ))
             return nil
         }
-        switch dataType {
-        case "data":
-            guard let value = data["data"]?.stringValue else { return nil }
-            return .object([
-                "type": .string("image"),
-                "data": .string(value),
-                "mime_type": .string(mediaType)
-            ])
-        case "url":
-            guard let url = data["url"]?.stringValue else { return nil }
-            return .object([
-                "type": .string("image"),
-                "uri": .string(url),
-                "mime_type": .string(mediaType)
-            ])
-        case "reference":
-            let reference = (data["reference"]?.objectValue ?? [:]).compactMapValues(\.stringValue)
-            guard !reference.isEmpty else { return nil }
-            return .object([
-                "type": .string("image"),
-                "uri": .string(try resolveProviderReference(reference, provider: "google")),
-                "mime_type": .string(mediaType)
-            ])
-        default:
-            warnings.append(AIWarning(
-                type: "other",
-                message: "google.interactions: tool-result image part with unsupported data type \"\(dataType)\"; part dropped."
-            ))
-            return nil
-        }
+        return try googleInteractionsFileContent(file, mediaResolution: mediaResolution, warnings: &warnings)
     default:
         warnings.append(AIWarning(
             type: "other",
@@ -419,57 +411,27 @@ func googleInteractionsContent(
     mediaResolution: String? = nil,
     warnings: inout [AIWarning]
 ) throws -> [JSONValue] {
-    try content.map { part in
+    try content.compactMap { part in
         switch part {
         case let .text(text, _):
             return .object(["type": .string("text"), "text": .string(text)])
         case let .reasoning(text, _):
             return .object(["type": .string("text"), "text": .string(text)])
-        case let .imageURL(url, _):
-            var output: [String: JSONValue] = [
-                "type": .string("image"),
-                "uri": .string(url)
-            ]
-            if let mediaResolution {
-                output["resolution"] = .string(mediaResolution)
-            }
-            return .object(output)
+        case let .imageURL(url, providerMetadata):
+            let file = GooglePromptFile(mediaType: "image", source: .url(url), providerMetadata: providerMetadata)
+            return try googleInteractionsFileContent(file, mediaResolution: mediaResolution, warnings: &warnings)
         case let .data(mimeType, data, providerMetadata),
              let .file(mimeType, data, _, providerMetadata):
             let resolvedMimeType = try resolveFullMediaType(mediaType: mimeType, data: data)
-            let topLevel = resolvedMimeType.split(separator: "/").first.map(String.init) ?? "document"
-            let type = ["image", "audio", "video"].contains(topLevel) ? topLevel : "document"
-            var output: [String: JSONValue] = [
-                "type": .string(type),
-                "mime_type": .string(resolvedMimeType),
-                "data": .string(data.base64EncodedString())
-            ]
-            if let mediaResolution, type == "image" || type == "video" {
-                output["resolution"] = .string(mediaResolution)
-            }
-            if type == "video",
-               let processing = googleInteractionsVideoProcessing(from: providerMetadata, warnings: &warnings) {
-                output["processing"] = processing
-            }
-            return .object(output)
+            let file = GooglePromptFile(
+                mediaType: resolvedMimeType,
+                source: .base64(data.base64EncodedString()),
+                providerMetadata: providerMetadata
+            )
+            return try googleInteractionsFileContent(file, mediaResolution: mediaResolution, warnings: &warnings)
         case let .providerReference(mimeType, reference, _, providerMetadata):
-            let topLevel = mimeType.split(separator: "/").first.map(String.init) ?? "document"
-            let type = ["image", "audio", "video"].contains(topLevel) ? topLevel : "document"
-            var output: [String: JSONValue] = [
-                "type": .string(type),
-                "uri": .string(try resolveProviderReference(reference, provider: "google"))
-            ]
-            if isFullMediaType(mimeType) {
-                output["mime_type"] = .string(mimeType)
-            }
-            if let mediaResolution, type == "image" || type == "video" {
-                output["resolution"] = .string(mediaResolution)
-            }
-            if type == "video",
-               let processing = googleInteractionsVideoProcessing(from: providerMetadata, warnings: &warnings) {
-                output["processing"] = processing
-            }
-            return .object(output)
+            let file = GooglePromptFile(mediaType: mimeType, source: .reference(reference), providerMetadata: providerMetadata)
+            return try googleInteractionsFileContent(file, mediaResolution: mediaResolution, warnings: &warnings)
         case let .toolCall(call):
             return .object([
                 "type": .string("function_call"),
@@ -488,33 +450,44 @@ func googleInteractionsContent(
     }
 }
 
-private func googleInteractionsVideoProcessing(
-    from providerMetadata: [String: JSONValue],
+private func googleInteractionsFileContent(
+    _ file: GooglePromptFile,
+    mediaResolution: String?,
     warnings: inout [AIWarning]
-) -> JSONValue? {
-    guard let processing = providerMetadata["google"]?["processing"] else { return nil }
-    if let value = processing.stringValue,
-       value == "agentic" || value == "static" {
-        return .string(value)
+) throws -> JSONValue? {
+    if case let .text(text) = file.source {
+        return .object(["type": "text", "text": .string(text)])
     }
-    if let object = processing.objectValue,
-       object["type"]?.stringValue == "static" {
-        var output: [String: JSONValue] = ["type": .string("static")]
-        if let value = object["startOffset"]?.doubleValue { output["start_offset"] = .string(googleInteractionsDuration(value)) }
-        if let value = object["endOffset"]?.doubleValue { output["end_offset"] = .string(googleInteractionsDuration(value)) }
-        if let value = object["fps"]?.doubleValue { output["fps"] = .number(value) }
-        return .object(output)
+    let topLevel = file.mediaType.split(separator: "/", maxSplits: 1).first ?? ""
+    let kind: String
+    switch topLevel {
+    case "image", "audio", "video":
+        kind = String(topLevel)
+    case "application", "text":
+        kind = "document"
+    default:
+        warnings.append(AIWarning(
+            type: "other",
+            message: "google.interactions: unsupported file media type \"\(file.mediaType)\"; part dropped."
+        ))
+        return nil
     }
-    warnings.append(AIWarning(
-        type: "other",
-        message: "google.interactions: invalid providerOptions.google.processing on video file part; expected \"agentic\", \"static\", or a static processing configuration. Option dropped."
-    ))
-    return nil
-}
-
-private func googleInteractionsDuration(_ seconds: Double) -> String {
-    let value = seconds.rounded(.towardZero) == seconds ? String(Int(seconds)) : String(seconds)
-    return "\(value)s"
+    var block = try googleInteractionsFileFields(file.providerMetadata, kind: kind, mediaResolution: mediaResolution)
+    block["type"] = .string(kind)
+    if isFullMediaType(file.mediaType) { block["mime_type"] = .string(file.mediaType) }
+    switch file.source {
+    case let .base64(data):
+        block["data"] = .string(data)
+        block["mime_type"] = .string(file.resolvedMediaType(base64: data))
+    case let .url(url):
+        block["uri"] = .string(url)
+    case let .reference(reference):
+        block["uri"] = .string(try resolveProviderReference(reference, provider: "google"))
+    case .text, .other:
+        warnings.append(AIWarning(type: "other", message: "google.interactions: malformed file data; part dropped."))
+        return nil
+    }
+    return .object(block)
 }
 
 func googleInteractionsOptions(from extraBody: [String: JSONValue], callResponseFormat: JSONValue?, providerResponseFormat: JSONValue?, isAgent: Bool) -> [String: JSONValue] {
