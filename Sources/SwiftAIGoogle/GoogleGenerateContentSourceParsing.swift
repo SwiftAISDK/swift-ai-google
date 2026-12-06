@@ -263,8 +263,13 @@ struct GoogleJSONResponseArgumentAccumulator {
         var delta = ""
         for arg in partialArgs {
             guard let rawPath = arg["jsonPath"]?.stringValue else { continue }
-            let isArrayTerminator = rawPath.hasSuffix("[]")
-            let path = isArrayTerminator ? String(rawPath.dropLast(2)) : rawPath
+            let resolvedValue = arg["stringValue"]?.stringValue.map(JSONValue.string)
+                ?? arg["numberValue"]?.doubleValue.map(JSONValue.number)
+                ?? arg["boolValue"]?.boolValue.map(JSONValue.bool)
+                ?? (arg.objectValue?["nullValue"] != nil ? .null : arg["value"])
+            let isArrayTerminator = resolvedValue == nil && rawPath.hasSuffix("[]")
+            let isObjectTerminator = resolvedValue == nil && rawPath.hasSuffix("{}")
+            let path = isArrayTerminator || isObjectTerminator ? String(rawPath.dropLast(2)) : rawPath
             guard path.hasPrefix("$."), path.count > 2 else { continue }
             var segments = Self.pathSegments(String(path.dropFirst(2)))
             guard !segments.isEmpty else { continue }
@@ -297,12 +302,9 @@ struct GoogleJSONResponseArgumentAccumulator {
             }
             let value: JSONValue
             var isEmptyContainer = false
-            if let text = arg["stringValue"]?.stringValue { value = .string(text) }
-            else if let number = arg["numberValue"]?.doubleValue { value = .number(number) }
-            else if let bool = arg["boolValue"]?.boolValue { value = .bool(bool) }
-            else if arg.objectValue?["nullValue"] != nil { value = .null }
-            else if let supplied = arg["value"] { value = supplied }
-            else {
+            if let resolvedValue {
+                value = resolvedValue
+            } else {
                 if seenPaths.contains(segments.joined(separator: "/")) {
                     if stringPaths.contains(canonicalPath), arg["willContinue"] != true, stringOpen { delta += "\""; stringOpen = false }
                     continue

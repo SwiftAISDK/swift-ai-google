@@ -65,19 +65,21 @@ public func googleInteractionsPreparedCall(for request: LanguageModelRequest, mo
     } else {
         messages = request.messages
     }
-    let systemTexts = messages
-        .filter { $0.role == .system }
-        .map(\.combinedText)
+    let choice = request.toolChoice ?? options["toolChoice"]
+    let choiceMode = choice?["type"]?.stringValue ?? choice?.stringValue
+    let (systemTexts, input) = try googleInteractionsPrompt(
+        messages,
+        leadingSystemCount: request.messages.prefix { $0.role == .system }.count,
+        tools: choiceMode == "none" ? [:] : request.tools,
+        mediaResolution: mediaResolution,
+        warnings: &conversionWarnings
+    )
+    if input.contains(where: { $0["type"] == "system_input" }),
+       agent != nil || googleModelCapabilities(modelID)?.endpoints["interactions"]?.capabilities["systemInput"] != true {
+        let subject = agent == nil ? "model \"\(modelID)\"" : "agent interactions"
+        throw AIError.invalidArgument(argument: "prompt", message: "google.interactions system_input is unsupported for \(subject).")
+    }
     let convertedSystemInstruction = systemTexts.isEmpty ? nil : systemTexts.joined(separator: "\n\n")
-    let input = try messages
-        .filter { $0.role != .system }
-        .flatMap {
-            try googleInteractionsSteps(
-                $0,
-                mediaResolution: mediaResolution,
-                warnings: &conversionWarnings
-            )
-        }
     let systemInstruction: String?
     if let convertedSystemInstruction, optionSystemInstruction != nil {
         conversionWarnings.append(AIWarning(
@@ -97,7 +99,6 @@ public func googleInteractionsPreparedCall(for request: LanguageModelRequest, mo
         guard let values = labels.objectValue, values.values.allSatisfy({ $0.stringValue != nil }) else { throw AIError.invalidArgument(argument: "labels", message: "Google Interactions labels must contain string values.") }
         body["labels"] = labels
     }
-    let choice = request.toolChoice ?? options["toolChoice"]
     let preparedTools = googleInteractionsPrepareNativeTools(request.tools, choice: choice)
     if !preparedTools.tools.isEmpty { body["tools"] = .array(preparedTools.tools) }
     if let choice = preparedTools.choice { body["tool_choice"] = choice }
@@ -137,6 +138,98 @@ public func googleInteractionsPreparedCall(for request: LanguageModelRequest, mo
             isAgent: agent != nil
         )
     )
+}
+
+private struct GoogleInteractionsSystemUpdate {
+    var content: [JSONValue] = []
+    var addedTools: [JSONValue] = []
+    var removedTools: [JSONValue] = []
+
+    var step: JSONValue {
+        var step: [String: JSONValue] = ["type": "system_input", "content": .array(content)]
+        if !addedTools.isEmpty { step["added_tools"] = .array(addedTools) }
+        if !removedTools.isEmpty { step["removed_tools"] = .array(removedTools) }
+        return .object(step)
+    }
+}
+
+private func googleInteractionsPrompt(
+    _ messages: [AIMessage],
+    leadingSystemCount: Int,
+    tools: [String: JSONValue],
+    mediaResolution: String?,
+    warnings: inout [AIWarning]
+) throws -> (systemTexts: [String], steps: [JSONValue]) {
+    var systemTexts: [String] = []
+    var steps: [JSONValue] = []
+    var update: GoogleInteractionsSystemUpdate?
+    let followingUserError = AIError.invalidArgument(
+        argument: "prompt", message: "google.interactions system_input must be followed directly by a user message."
+    )
+    func activeTool(_ name: String) throws -> JSONValue {
+        guard let tool = tools[name], !googleInteractionsIsProviderTool(tool) else {
+            throw AIError.invalidArgument(
+                argument: "prompt",
+                message: "google.interactions system_input tool \"\(name)\": only registered, active function tools can be added or removed."
+            )
+        }
+        return tool
+    }
+    func names(_ value: JSONValue?, field: String) throws -> [String] {
+        guard let value else { return [] }
+        guard let values = value.arrayValue else {
+            throw AIError.invalidArgument(argument: field, message: "Expected an array of nonempty tool names.")
+        }
+        let names = values.compactMap(\.stringValue)
+        guard names.count == values.count, names.allSatisfy({ !$0.isEmpty }) else {
+            throw AIError.invalidArgument(argument: field, message: "Expected an array of nonempty tool names.")
+        }
+        return names
+    }
+
+    for (index, message) in messages.enumerated() {
+        if message.role == .system {
+            let options = message.providerMetadata["google"]
+            let forceUpdate = options?["systemInput"]
+            if let forceUpdate, forceUpdate != true {
+                throw AIError.invalidArgument(argument: "systemInput", message: "Expected true.")
+            }
+            let added = try names(options?["addedTools"], field: "addedTools")
+            let removed = try names(options?["removedTools"], field: "removedTools")
+            let content = message.combinedText
+            if index < leadingSystemCount, update == nil, forceUpdate == nil, added.isEmpty, removed.isEmpty {
+                systemTexts.append(content)
+                continue
+            }
+            var pending = update ?? GoogleInteractionsSystemUpdate()
+            if !content.isEmpty { pending.content.append(.object(["type": "text", "text": .string(content)])) }
+            for name in added {
+                pending.addedTools.append(googleInteractionsFunctionDeclaration(name, tool: try activeTool(name)))
+            }
+            for name in removed {
+                _ = try activeTool(name)
+                pending.removedTools.append(.object(["type": "function", "name": .string(name)]))
+            }
+            update = pending
+            continue
+        }
+        if update != nil, message.role != .user { throw followingUserError }
+        let converted = try googleInteractionsSteps(message, mediaResolution: mediaResolution, warnings: &warnings)
+        if let pending = update {
+            guard !converted.isEmpty,
+                  !pending.content.isEmpty || !pending.addedTools.isEmpty || !pending.removedTools.isEmpty else {
+                throw AIError.invalidArgument(
+                    argument: "prompt",
+                    message: "google.interactions system_input requires text or tool updates and a non-empty following user message."
+                )
+            }
+            steps.append(pending.step)
+            update = nil
+        }
+        steps.append(contentsOf: converted)
+    }
+    if update != nil { throw followingUserError }
+    return (systemTexts, steps)
 }
 
 private func googleInteractionsMediaResolution(_ value: JSONValue?) throws -> String? {

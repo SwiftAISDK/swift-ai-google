@@ -81,24 +81,32 @@
       "Sources/SwiftAIGoogle/GoogleInteractionsStreaming.swift",
       "Sources/SwiftAIGoogle/GoogleInteractionsTelemetryRedaction.swift",
       "Sources/SwiftAIGoogle/GoogleInteractionsTools.swift",
+      "Sources/SwiftAIGoogle/GoogleLiveTranscription.swift",
       "Sources/SwiftAIGoogle/GoogleModelCapabilities.swift",
       "Sources/SwiftAIGoogle/GoogleProviderMetadataNamespace.swift",
       "Sources/SwiftAIGoogle/GoogleRealtimeModel.swift",
       "Sources/SwiftAIGoogle/GoogleSchemaConversion.swift",
+      "Sources/SwiftAIGoogle/GoogleSpeechTranslationModel.swift",
       "Sources/SwiftAIGoogle/GoogleToolPreparation.swift",
       "Sources/SwiftAIGoogle/GoogleTools.swift",
-      "Sources/SwiftAIGoogle/GoogleVideoMetadata.swift"
+      "Sources/SwiftAIGoogle/GoogleTranscriptionModel.swift",
+      "Sources/SwiftAIGoogle/GoogleVideoMetadata.swift",
+      "Sources/SwiftAIGoogle/PublishedModelCapabilities.swift"
     ],
     "tests": [
       "Tests/SwiftAIGoogleTests/FixtureDownloadTransport.swift",
       "Tests/SwiftAIGoogleTests/GoogleBatchUpstreamTests.swift",
       "Tests/SwiftAIGoogleTests/GoogleFileInspectionUpstreamTests.swift",
+      "Tests/SwiftAIGoogleTests/GoogleGenerateContentMetadataUpstreamTests.swift",
       "Tests/SwiftAIGoogleTests/GoogleGenerateContentPromptCurrentReleaseTests.swift",
       "Tests/SwiftAIGoogleTests/GoogleGenerativeAIFilesAndStreamingTests.swift",
       "Tests/SwiftAIGoogleTests/GoogleGenerativeAITests.swift",
       "Tests/SwiftAIGoogleTests/GoogleGenerativeAIVideoAndInteractionsTests.swift",
       "Tests/SwiftAIGoogleTests/GoogleInteractionsToolResultUpstreamTests.swift",
       "Tests/SwiftAIGoogleTests/GoogleModelRoutingCurrentReleaseTests.swift",
+      "Tests/SwiftAIGoogleTests/GoogleSpeechTranslationUpstreamTests.swift",
+      "Tests/SwiftAIGoogleTests/GoogleSystemInputUpstreamTests.swift",
+      "Tests/SwiftAIGoogleTests/GoogleTranscriptionUpstreamTests.swift",
       "Tests/SwiftAIGoogleTests/TestSupport.swift",
       "Tests/SwiftAIGoogleTests/UpstreamParityGoogleTests.swift",
       "Tests/SwiftAIGoogleTests/Weekly20261101GoogleTests.swift",
@@ -109,6 +117,7 @@
       "Tests/SwiftAIGoogleTests/Weekly20261122GoogleTests.swift"
     ],
     "resources": [
+      "Tests/SwiftAIGoogleTests/Fixtures/google-live-speech-translation.chunks.txt",
       "Tests/SwiftAIGoogleTests/Fixtures/interactions-basic.chunks.txt",
       "Tests/SwiftAIGoogleTests/Fixtures/interactions-basic.json",
       "Tests/SwiftAIGoogleTests/Fixtures/interactions-tool-call-step2.json"

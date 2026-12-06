@@ -4,9 +4,9 @@ import SwiftAITransport
 import SwiftAIProviderUtilities
 
 
-public final class GoogleGenerativeAIProvider: AIProvider, AIEvaluationProvider, AIDecisionProvider, AIExtractionProvider, @unchecked Sendable {
+public final class GoogleGenerativeAIProvider: AIProvider, AIEvaluationProvider, AIDecisionProvider, AIExtractionProvider, AISpeechTranslationProvider, @unchecked Sendable {
     public let providerID: String
-    public let supportedCapabilities: Set<ModelCapability> = [.language, .embedding, .image, .speech, .video, .evaluation, .decision, .extraction]
+    public let supportedCapabilities: Set<ModelCapability> = [.language, .embedding, .image, .speech, .speechTranslation, .transcription, .video, .evaluation, .decision, .extraction]
     private let config: GoogleModelConfiguration
 
     public init(configuration settings: GoogleProviderSettings) throws {
@@ -19,14 +19,16 @@ public final class GoogleGenerativeAIProvider: AIProvider, AIEvaluationProvider,
         var headers = normalizeHeaders(settings.headers)
         headers["x-goog-api-key"] = headers["x-goog-api-key"] ?? key
         // Upstream appends the SDK user agent for every provider name.
-        headers = withUserAgentSuffix(headers, "ai-sdk-google/4.0.128")
+        headers = withUserAgentSuffix(headers, "ai-sdk-google/4.0.133")
         let baseURL = withoutTrailingSlash(settings.baseURL ?? "https://generativelanguage.googleapis.com/v1beta")
-        config = GoogleModelConfiguration(
+        var configuration = GoogleModelConfiguration(
             http: AIProviderHTTPClient(providerID: providerID, headers: headers, transport: settings.transport, credentialResolver: credential,
                 url: { _, path in try providerURL("\(baseURL)\(path)", queryParams: settings.queryParams) }),
             baseURL: baseURL, transformRequestBody: settings.transformRequestBody,
             batchResultMaxLineBytes: settings.batchResultDownloads?.maxLineBytes
         )
+        configuration.webSocketTransport = settings.webSocketTransport
+        config = configuration
     }
 
     /// Supplies routing and response policy for a hosting or compatibility adapter.
@@ -93,6 +95,15 @@ public final class GoogleGenerativeAIProvider: AIProvider, AIEvaluationProvider,
         GoogleRealtimeModel(modelID: modelID, config: config)
     }
 
+    public func speechTranslation(_ modelID: String) -> GoogleSpeechTranslationModel {
+        GoogleSpeechTranslationModel(modelID: modelID, config: config)
+    }
+
+    public func speechTranslationModel(_ modelID: String) throws -> any SpeechTranslationModel { speechTranslation(modelID) }
+
+    @available(*, deprecated, renamed: "speechTranslation(_:)")
+    public func translation(_ modelID: String) -> GoogleSpeechTranslationModel { speechTranslation(modelID) }
+
     public func embeddingModel(_ modelID: String) throws -> any EmbeddingModel {
         GoogleEmbeddingModel(modelID: modelID, config: config)
     }
@@ -106,7 +117,16 @@ public final class GoogleGenerativeAIProvider: AIProvider, AIEvaluationProvider,
     }
 
     public func transcriptionModel(_ modelID: String) throws -> any TranscriptionModel {
-        throw AIError.unsupportedModel(provider: providerID, capability: .transcription, modelID: modelID)
+        makeTranscriptionModel(modelID)
+    }
+
+    public func streamingTranscriptionModel(_ modelID: String) -> any StreamingTranscriptionModel {
+        makeTranscriptionModel(modelID)
+    }
+
+    private func makeTranscriptionModel(_ modelID: String) -> GoogleTranscriptionModel {
+        let root = String(googleEvaluationProviderID(from: providerID).dropLast(".evaluation".count))
+        return GoogleTranscriptionModel(modelID: modelID, config: config.withProviderID(root + ".transcription"))
     }
 
     public func speechModel(_ modelID: String) throws -> any SpeechModel {

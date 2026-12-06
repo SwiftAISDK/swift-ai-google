@@ -43,7 +43,7 @@ import SwiftAITransport
     }
 }
 
-private final class WeeklyRealtimeFixture: AIDuplexWebSocketTransport, @unchecked Sendable {
+final class WeeklyRealtimeFixture: AIDuplexWebSocketTransport, @unchecked Sendable {
     let connection = WeeklyRealtimeConnection()
     private let lock = NSLock()
     private var recorded: [AIDuplexWebSocketRequest] = []
@@ -51,7 +51,7 @@ private final class WeeklyRealtimeFixture: AIDuplexWebSocketTransport, @unchecke
     func requests() -> [AIDuplexWebSocketRequest] { lock.withLock { recorded } }
 }
 
-private final class WeeklyRealtimeConnection: AIDuplexWebSocketConnection, @unchecked Sendable {
+final class WeeklyRealtimeConnection: AIDuplexWebSocketConnection, @unchecked Sendable {
     let events: AsyncThrowingStream<AIDuplexWebSocketEvent, Error>
     private let continuation: AsyncThrowingStream<AIDuplexWebSocketEvent, Error>.Continuation
     private let lock = NSLock()
@@ -60,6 +60,10 @@ private final class WeeklyRealtimeConnection: AIDuplexWebSocketConnection, @unch
     init() { let pair = AsyncThrowingStream<AIDuplexWebSocketEvent, Error>.makeStream(); events = pair.stream; continuation = pair.continuation }
     func open() { continuation.yield(.opened(protocol: nil)) }
     func json(_ value: JSONValue) { continuation.yield(.message(.text(String(decoding: (try? encodeJSONBody(value)) ?? Data(), as: UTF8.self)))) }
+    func serverClose(_ code: Int, reason: String? = nil) {
+        continuation.yield(.closed(.init(code: code, reason: reason)))
+        continuation.finish()
+    }
     func send(_ message: AIDuplexWebSocketMessage) async throws { if case let .text(text) = message { let value = try secureJSONParse(text); lock.withLock { sent.append(value) } } }
     func close(code: Int, reason: Data?) async { lock.withLock { closed.append(code) }; continuation.finish() }
     func messages() -> [JSONValue] { lock.withLock { sent } }

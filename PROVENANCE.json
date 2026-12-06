@@ -1,38 +1,38 @@
 {
   "schemaVersion": 1,
   "package": "swift-ai-google",
-  "version": "1.6.0",
-  "releaseID": "weekly-upstream-20261129",
+  "version": "1.7.0",
+  "releaseID": "weekly-upstream-20261206",
   "source": {
-    "commit": "7f1e3b6e828e63edba852168f3fbc7c2152de2ef",
-    "baseCommit": "7f1e3b6e828e63edba852168f3fbc7c2152de2ef",
+    "commit": "dc8154cc9d43964f83fbcb91c9378b3be992c0f9",
+    "baseCommit": "dc8154cc9d43964f83fbcb91c9378b3be992c0f9",
     "workingTree": false,
-    "inputsSHA256": "7b87daacc31cbe46864627971576e9bbc663756ee41617776d89e8f269e36151"
+    "inputsSHA256": "88a3578f186faee06c0e0a35568011f2f5dc3dace80922669b8772a51934a37a"
   },
   "dependencies": [
     {
       "package": "swift-ai-core",
-      "from": "1.7.0"
+      "from": "1.9.0"
     }
   ],
   "changes": [
     {
-      "id": "weekly-upstream-20261129",
-      "notes": "Select document pages or layers, spreadsheet cells, audio offsets, video frames and per-file rendering resolution with typed file-part metadata. Gemini Interactions preserves document and audio inside ordered top-level function results, including during history compaction. Reject malformed inspection settings before transport. Gemini Nano Banana 2.1 respects its per-model function tool limits while qualifying custom models retain the family fallbacks. Reviewed npm @ai-sdk/google 4.0.124 to 4.0.128. Offline validation passed with 56 owning packages, 3839 reported owning tests, 1761 compatibility tests and 55 tooling tests. The source audit records matching-release changes and retained coverage gaps. Paid provider calls were skipped.",
-      "compatibility": "Add public GoogleFilePartOptions and GoogleInteractionsFileOptions, and an overload for additional GoogleVideoMetadata layers. Existing callers keep their selectors. Invalid per-file Interactions processing now fails before submission to avoid sending the whole file. Tool result replay sends native top-level function_result steps."
+      "id": "weekly-upstream-20261206",
+      "notes": "Add Gemini unary and Live transcription and streaming speech translation. Preserve Interactions system and tool updates, keep exact server tool IDs, and use the published tool-mixing capabilities. Upstream evidence reviewed against @ai-sdk/google 4.0.133.",
+      "compatibility": "Additive Swift interfaces and model capabilities with a compatible dependency range. Minimums increase for swift-ai-core 1.7.0 to 1.9.0. Gemini Interactions requires an eligible model and a following user turn for a later system update."
     }
   ],
   "canonicalDirectory": "Packages/swift-ai-google",
   "upstream": [
     {
       "name": "@ai-sdk/google",
-      "reviewedVersion": "4.0.128",
+      "reviewedVersion": "4.0.133",
       "ledgerKind": "provider",
-      "evidence": "`AIProviders.google`, `GoogleGenerativeAIProvider`, `GoogleGenerativeAI.swift`, `GoogleGenerativeMediaModels.swift`, `GoogleGenerativeAITests.swift`, `GoogleGenerativeAIMediaAndToolsTests.swift`, `GoogleBatchLanguageModel`, `GoogleBatchUpstreamTests.swift`, `GoogleGenerativeAIVideoAndInteractionsTests.swift`; 2026-11-29 delta: Docs/Archive/WeeklyUpstreamAudit20261129.json",
+      "evidence": "`AIProviders.google`, `GoogleGenerativeAIProvider`, `GoogleGenerativeAI.swift`, `GoogleGenerativeMediaModels.swift`, `GoogleGenerativeAITests.swift`, `GoogleGenerativeAIMediaAndToolsTests.swift`, `GoogleBatchLanguageModel`, `GoogleBatchUpstreamTests.swift`, `GoogleGenerativeAIVideoAndInteractionsTests.swift`; 2026-12-06 delta: Docs/Archive/WeeklyUpstreamAudit20261206.json",
       "reviewStatus": "imported-reviewed-with-gaps",
-      "archiveIntegrity": "sha512-xMgegT/mkDBWBq2LipGTXdKsETYXaMv96zbMn/1PVkD3l40QEygMv3pTy4+YD54MRvm3YKrx4HtWQ4MHcBl7+g==",
-      "sourceRef": "npm:@ai-sdk/google@4.0.128",
-      "testRef": "0411a13df36b20bf6c67c82c1056e99d0e48257b",
+      "archiveIntegrity": "sha512-CaDwHTJzwNpqmAmw3ioUUonFKXwA9BYGoJTNywSkPQv0X2AaTlnGY+Mxob6XgqtVgYEdM6Mh6Mb4U9e66YW3pg==",
+      "sourceRef": "npm:@ai-sdk/google@4.0.133",
+      "testRef": "768cd3ac4d4940cfe989a32d48dd3701d2ab835e",
       "testRefRelationship": "matching-release",
       "contractFamilies": [
         "DecisionModelV4",
@@ -47,7 +47,7 @@
         "TranscriptionModelV4",
         "VideoModelV4"
       ],
-      "contractReview": "2026-11-29 examined published source, wire and declaration changes against the exact release test files. See Docs/Archive/WeeklyUpstreamAudit20261129.json for translated cases, unchanged coverage and limits."
+      "contractReview": "Reviewed the published archive and the matching-release behavior delta. The referenced audit records current translations and retained historical coverage limits."
     }
   ],
   "note": "Independent port. Imported test refs and contract review gaps retain their original status; export is not new upstream parity proof.",
@@ -66,7 +66,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Porting/map.json",
-      "sha256": "248b1bca048a4ca4b315404f75541c7da70aa5d3c9debb420675c9a2be0d5ff3"
+      "sha256": "9f62160e4db9dd856bd66671e8f5b23dcd4cd1e6ba7530c3eb2fd1decebf4f21"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/README.md",
@@ -78,7 +78,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleConfiguration.swift",
-      "sha256": "c00cbe546ea74caabb18fca9cc399c45c46bbaeb0ecadfcdb220aae0beafa54e"
+      "sha256": "6906c34ff588eb19bda28b412e253306d984b67eeb6d47b151b10af036d2b8e9"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleDecisionModel.swift",
@@ -102,15 +102,15 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleGenerateContentResultParsing.swift",
-      "sha256": "ab6b56c0055188fdb8d369c5de2f334d1db9e615bc4f05781a73f052ff6bf8d7"
+      "sha256": "e08234be90d06f71b6e386a3f0e5bb73244b0d7905c8df09bddf01f52a0bca2c"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleGenerateContentSourceParsing.swift",
-      "sha256": "9b3764da4ddd22b0124782b5befa88398d61ec1cdd40cbada36c6ad9c65ddbae"
+      "sha256": "f3e2ff6b396e7621e6e3ee5e5fd5d876f38bc6518c9debaf41e0553ec342cce5"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleGenerateContentStreamParsing.swift",
-      "sha256": "4ad09059a61c242b040ccf6f89fb3cbd977f3abd873f8c3d79e52be9ac2406d7"
+      "sha256": "1bcb10872b1841ac5b153c0fb559dc3f16a1e44cb89d8fe963a2b60a8267fec3"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleGenerationOptions.swift",
@@ -118,7 +118,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleGenerativeAIProvider.swift",
-      "sha256": "d25fa092041f3c5e0b53cc86f7c06e4f1499a7233453331a8e62e5d427222836"
+      "sha256": "d1004a5e817398ce3fdc4a210f8961ae25811423eac63e12fd290c244cb87d79"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleGenerativeLanguageModel.swift",
@@ -130,7 +130,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleGenerativeMediaOptions.swift",
-      "sha256": "6c71fd20ee23e4444acb0dac12fb231a3c8fcaf45f5418e73bc02026d460ba34"
+      "sha256": "f4a3ae97d60c91651948791f88c86e8c6d526bed872e0bab47a2f77cba894366"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleImageInputCapabilities.swift",
@@ -150,7 +150,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleInteractionsRequest.swift",
-      "sha256": "9adcf6e034cb69fd29d0e9d11109cb8d4e5d6acfbbe654e4eacc1e218a456ab7"
+      "sha256": "270882493c3d1aadcb7708b736710c8e99914d0cbb3d833077dc35936ef1722a"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleInteractionsStreaming.swift",
@@ -162,11 +162,15 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleInteractionsTools.swift",
-      "sha256": "c39e65ccae99fc9e5e4937edc18c1eaac2378991ac98bc2efd908c10714316ee"
+      "sha256": "1afe93d8a5003aeb8d77fba6e5e3e3154aec878298ecdbf40324ca18d3099d7c"
+    },
+    {
+      "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleLiveTranscription.swift",
+      "sha256": "6bbd86ac8c7b2660bc6c5dd61150a7a82057ff0ffb5ed89aa17f02092c3657cf"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleModelCapabilities.swift",
-      "sha256": "f3e0055b6a67cf8b669adf770e6f772f1d8530181ff96d2b8efc7a15251dc24d"
+      "sha256": "59ec8dc30480c19a6e6fd1dd9851ab32649084bcd437fdf9a9dfe85bafa63960"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleProviderMetadataNamespace.swift",
@@ -174,11 +178,15 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleRealtimeModel.swift",
-      "sha256": "28d076012fbb864673d2110f011731891f8fa4fea48405797c3cc4da3005be98"
+      "sha256": "8f98776373301e15032e3559718eba6f4422acc343a2b58e01e12c0110e93914"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleSchemaConversion.swift",
       "sha256": "1f0cf46f184b783db23cf782d95b4ba4659c3bf8379c65186f369389163da710"
+    },
+    {
+      "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleSpeechTranslationModel.swift",
+      "sha256": "edd57bbf9d80fe6d59fd07170e5e433fa6a9d629117dfa1a0bf91abd218f0b02"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleToolPreparation.swift",
@@ -189,12 +197,24 @@
       "sha256": "276ecabd7addd11c6d3809ff257f3ff50c828bfaee6b368808835b0790f09597"
     },
     {
+      "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleTranscriptionModel.swift",
+      "sha256": "4789298c9104e34671df213d5f0dc4b9d5a44a68d67d2ce93ea6465e5e2271d0"
+    },
+    {
       "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleVideoMetadata.swift",
       "sha256": "91dc1f7f4c722b63422d4ce2096671d8543d591a3cee87f965c163a917926a37"
     },
     {
+      "canonicalPath": "Packages/swift-ai-google/Sources/SwiftAIGoogle/PublishedModelCapabilities.swift",
+      "sha256": "d1955de69b7d15a8b4597d78bb2d7afbcc043bcd5c789a3010624877a8c86f10"
+    },
+    {
       "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/FixtureDownloadTransport.swift",
       "sha256": "a0929d9eeff6ffc77e1698546c32e7997edfb5778e3d1cfc4537b37af5032f52"
+    },
+    {
+      "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Fixtures/google-live-speech-translation.chunks.txt",
+      "sha256": "e1b08f489e738bc66417f24639171e01c0f1dd82d68d9241cde0af27568dd9da"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Fixtures/interactions-basic.chunks.txt",
@@ -217,6 +237,10 @@
       "sha256": "7b27553d1fd4c5e7c2c4c40356e0cd0e0559477871d466dab49d032a545aea35"
     },
     {
+      "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleGenerateContentMetadataUpstreamTests.swift",
+      "sha256": "6682b53f20f09eed89ab8638238d235a9ac4aedf73b2108bafefa54d690185e8"
+    },
+    {
       "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleGenerateContentPromptCurrentReleaseTests.swift",
       "sha256": "743205a803ff8d73a52ee8edb7f385ae7ef66d4c601aba848762cea545dcab54"
     },
@@ -226,7 +250,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleGenerativeAITests.swift",
-      "sha256": "e70441bc8bf5e9aa8af2b4113aaa022bce4b3b4bed2b4867316ca38cd593f141"
+      "sha256": "c9f73126dfb66b3f3d383d5524debf939bd7e9311aeb52610990b817b4b185e7"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleGenerativeAIVideoAndInteractionsTests.swift",
@@ -241,12 +265,24 @@
       "sha256": "2e1c0f733b800ed147f4814488deb872efd78b4dcad50ac39715312e9b0bd593"
     },
     {
+      "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleSpeechTranslationUpstreamTests.swift",
+      "sha256": "602c01bcac07216b491ccaeaebb73c1f8f52a8d79fb0c54c25046606e28953d3"
+    },
+    {
+      "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleSystemInputUpstreamTests.swift",
+      "sha256": "682b13d97eac50846ab4db8925bcd659aa77559c755c20918de21dd58b539ed7"
+    },
+    {
+      "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleTranscriptionUpstreamTests.swift",
+      "sha256": "f793a1626281f2f0c4562abccc1ac929ac89832d32f0d25a10a6556702d64667"
+    },
+    {
       "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/TestSupport.swift",
       "sha256": "aab2578755f62eb18846fea27d8f6f5fca0cd1b6daa32a49498a5a824d2ca0c0"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/UpstreamParityGoogleTests.swift",
-      "sha256": "711e774a9613fcb6f41e9d52d8cec3efc24aa0242d175612c72fc45056d36b65"
+      "sha256": "418ac8e31c4261a241f59c5debc9ba63bedd697e9eaa566fb5418a88d42fba3c"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Weekly20261101GoogleTests.swift",
@@ -258,7 +294,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Weekly20261108RealtimeIntegrationTests.swift",
-      "sha256": "029e06f13d4ceb60ed7481cb0b140287d8f1877e15087052ca3175909fd7061c"
+      "sha256": "852397f7830279af062e7bbbf3ced61044eee46081fa39388794653869d23e73"
     },
     {
       "canonicalPath": "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Weekly20261114GoogleTests.swift",

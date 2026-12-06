@@ -82,7 +82,7 @@ private func googleRealtimeURL(_ baseURL: String, path: String, websocket: Bool)
     return components
 }
 
-private func googleRealtimeURLString(_ baseURL: String, server: Bool) throws -> String {
+func googleRealtimeURLString(_ baseURL: String, server: Bool) throws -> String {
     let path = server
         ? "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
         : "google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained"

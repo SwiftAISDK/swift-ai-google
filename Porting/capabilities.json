@@ -12,6 +12,8 @@
       "embedding",
       "image",
       "speech",
+      "speechTranslation",
+      "transcription",
       "video",
       "evaluation",
       "decision",
@@ -33,6 +35,6 @@
         "description": "Alternative API key variable, read when neither of the variables above is set."
       }
     ],
-    "notes": "Gemini models through the Gemini API (Google AI Studio): text with thinking, tools and Google Search grounding, embeddings, Gemini and Imagen images, TTS speech, Veo video, files, decisions, extraction, Gemini Live realtime and batches. For Gemini on Google Cloud, use the Google Vertex AI provider."
+    "notes": "Gemini API text, embeddings, image, speech, Video, unary and Live transcription, streaming speech translation, files, decisions, extraction, realtime and batches."
   }
 ]

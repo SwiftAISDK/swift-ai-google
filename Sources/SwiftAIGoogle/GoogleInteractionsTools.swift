@@ -6,7 +6,7 @@ func googleInteractionsPrepareNativeTools(_ tools: [String: JSONValue], choice: 
     var output: [JSONValue] = []
     var warnings: [AIWarning] = []
     for (name, tool) in tools.sorted(by: { $0.key < $1.key }) {
-        if tool["type"]?.stringValue == "provider" || tool["id"]?.stringValue?.hasPrefix("google.") == true {
+        if googleInteractionsIsProviderTool(tool) {
             let id = tool["id"]?.stringValue ?? name
             let args = tool["args"]?.objectValue ?? [:]
             let type = String(id.dropFirst("google.".count))
@@ -35,15 +35,8 @@ func googleInteractionsPrepareNativeTools(_ tools: [String: JSONValue], choice: 
             }
             for (key, wire) in mapping { if let field = args[key], field != .null { value[wire] = field } }
             output.append(.object(value))
-        } else {
-            var schema = tool["inputSchema"] ?? tool["parameters"] ?? tool
-            // Upstream sends only `tool.inputSchema` as `parameters`.
-            if tool["inputSchema"] == nil && tool["parameters"] == nil, var object = aiFunctionToolInputSchema(schema).objectValue {
-                object.removeValue(forKey: "name")
-                if object["type"] == "function" { object.removeValue(forKey: "type") }
-                schema = .object(object)
-            }
-            output.append(.object(["type": "function", "name": .string(name), "description": tool["description"] ?? "", "parameters": schema]))
+        } else if tool["providerOptions"]?["google"]?["omitFromRequestTools"] != true {
+            output.append(googleInteractionsFunctionDeclaration(name, tool: tool))
         }
     }
     let mappedChoice: JSONValue?
@@ -56,4 +49,24 @@ func googleInteractionsPrepareNativeTools(_ tools: [String: JSONValue], choice: 
         }
     } else { mappedChoice = nil }
     return (output, mappedChoice, warnings)
+}
+
+func googleInteractionsIsProviderTool(_ tool: JSONValue) -> Bool {
+    tool["type"] == "provider" || tool["id"]?.stringValue?.hasPrefix("google.") == true
+}
+
+func googleInteractionsFunctionDeclaration(_ name: String, tool: JSONValue) -> JSONValue {
+    var schema = tool["inputSchema"] ?? tool["parameters"] ?? tool
+    if tool["inputSchema"] == nil && tool["parameters"] == nil,
+       var object = aiFunctionToolInputSchema(schema).objectValue {
+        object.removeValue(forKey: "name")
+        if object["type"] == "function" { object.removeValue(forKey: "type") }
+        schema = .object(object)
+    }
+    return .object([
+        "type": "function",
+        "name": .string(name),
+        "description": tool["description"] ?? "",
+        "parameters": schema
+    ])
 }

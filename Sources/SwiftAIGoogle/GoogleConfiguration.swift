@@ -11,6 +11,7 @@ public struct GoogleProviderSettings: Sendable {
     public var headers: [String: String]
     public var queryParams: [String: String]
     public var transport: any AITransport
+    public var webSocketTransport: any AIDuplexWebSocketTransport = URLSessionDuplexWebSocketTransport.shared
     public var transformRequestBody: (@Sendable ([String: JSONValue]) -> [String: JSONValue])?
     public var batchResultDownloads: AIBatchResultDownloadSettings?
     public var name: String?
@@ -42,6 +43,7 @@ public struct GoogleProviderSettings: Sendable {
 public struct GoogleModelConfiguration: AIProviderHTTPConfiguration {
     public var http: AIProviderHTTPClient
     public var baseURL: String
+    public var webSocketTransport: any AIDuplexWebSocketTransport = URLSessionDuplexWebSocketTransport.shared
     public var transformRequestBody: (@Sendable ([String: JSONValue]) -> [String: JSONValue])?
     public var batchResultMaxLineBytes: Int?
     public var errorHandler: (@Sendable (String, AIHTTPResponse) -> AIError)?

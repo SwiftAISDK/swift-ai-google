@@ -8,11 +8,22 @@ struct GoogleModelCapabilities: Equatable, Sendable {
     var supportsGemini2Tools: Bool
     var supportsFileSearch: Bool
     var usesGemini3Features: Bool
-    var hasNativeFunctionTools = true
+    var hasNativeFunctionTools: Bool
+    var supportsMixedTools: Bool
 
-    var supportsMixedTools: Bool { usesGemini3Features && hasNativeFunctionTools }
     var supportsFunctionResponseParts: Bool { usesGemini3Features && hasNativeFunctionTools }
     var requiresThoughtSignatures: Bool { usesGemini3Features && hasNativeFunctionTools }
+
+    init(
+        supportsGemini2Tools: Bool, supportsFileSearch: Bool, usesGemini3Features: Bool,
+        hasNativeFunctionTools: Bool = true, supportsMixedTools: Bool? = nil
+    ) {
+        self.supportsGemini2Tools = supportsGemini2Tools
+        self.supportsFileSearch = supportsFileSearch
+        self.usesGemini3Features = usesGemini3Features
+        self.hasNativeFunctionTools = hasNativeFunctionTools
+        self.supportsMixedTools = supportsMixedTools ?? (usesGemini3Features && hasNativeFunctionTools)
+    }
 }
 
 func googleModelCapabilities(for modelID: String) -> GoogleModelCapabilities {
@@ -38,12 +49,14 @@ func googleModelCapabilities(for modelID: String) -> GoogleModelCapabilities {
         && !isKnownPreGemini2Model
         && !isGemini2Model
 
+    let publishedTools = googleModelCapabilities(modelID)?.endpoints["generateContent"]?.capabilities["tools"]
     return GoogleModelCapabilities(
-        supportsGemini2Tools: (isGeminiModel && !isKnownPreGemini2Model)
-            || normalizedModelID.contains("nano-banana"),
-        supportsFileSearch: isGemini25Model || usesGemini3Features,
+        supportsGemini2Tools: publishedTools?["providerTools"]?.boolValue
+            ?? ((isGeminiModel && !isKnownPreGemini2Model) || normalizedModelID.contains("nano-banana")),
+        supportsFileSearch: publishedTools?["fileSearch"]?.boolValue ?? (isGemini25Model || usesGemini3Features),
         usesGemini3Features: usesGemini3Features,
-        hasNativeFunctionTools: modelID != "gemini-nano-banana-2.1"
+        hasNativeFunctionTools: modelID != "gemini-nano-banana-2.1",
+        supportsMixedTools: publishedTools?["mixed"]?.boolValue
     )
 }
 

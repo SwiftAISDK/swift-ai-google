@@ -63,7 +63,6 @@ struct GoogleGenerateContentStreamState {
     private var jsonResponseConverter: GoogleJSONResponseToolStreamConverter?
     private var toolCalls = GoogleGenerateContentStreamingToolCalls()
     private var lastCodeExecutionToolCallID: String?
-    private var lastServerToolCallID: String?
     private var latestFinishReason: String?
     private var confirmedPromptBlockReason: String?
     private var latestUsage: TokenUsage?
@@ -259,9 +258,8 @@ struct GoogleGenerateContentStreamState {
                 parts.append(contentsOf: toolCalls.apply(functionCall: functionCall, rawValue: contentPart))
             }
             if let serverToolCall = contentPart["toolCall"],
-               let toolType = serverToolCall["toolType"]?.stringValue {
-                let id = serverToolCall["id"]?.stringValue ?? ("google-server-tool-\(index)" + (requestHop == 0 ? "" : "-hop-\(requestHop)"))
-                lastServerToolCallID = id
+               let toolType = serverToolCall["toolType"]?.stringValue,
+               let id = serverToolCall["id"]?.stringValue {
                 let name = "server:\(toolType)"
                 let input = googleGenerateContentArguments(serverToolCall["args"])
                 let metadata = googleServerToolProviderMetadata(id: id, type: toolType, part: contentPart)
@@ -276,8 +274,8 @@ struct GoogleGenerateContentStreamState {
                 )))
             }
             if let serverToolResponse = contentPart["toolResponse"],
-               let toolType = serverToolResponse["toolType"]?.stringValue {
-                let id = lastServerToolCallID ?? serverToolResponse["id"]?.stringValue ?? "google-server-tool-response-\(index)"
+               let toolType = serverToolResponse["toolType"]?.stringValue,
+               let id = serverToolResponse["id"]?.stringValue {
                 let metadata = googleServerToolProviderMetadata(id: id, type: toolType, part: contentPart)
                 parts.append(.toolResult(AIToolResult(
                     toolCallID: id,
@@ -286,7 +284,6 @@ struct GoogleGenerateContentStreamState {
                     dynamic: true,
                     providerMetadata: metadata
                 )))
-                lastServerToolCallID = nil
             }
         }
 

@@ -100,9 +100,8 @@ func googleGenerateContentToolCalls(
             continue
         }
         if let serverToolCall = part["toolCall"],
-           let toolType = serverToolCall["toolType"]?.stringValue {
-            let id = serverToolCall["id"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
-                ?? "google-server-tool-\(index)"
+           let toolType = serverToolCall["toolType"]?.stringValue,
+           let id = serverToolCall["id"]?.stringValue {
             calls.append(AIToolCall(
                 id: id,
                 name: "server:\(toolType)",
@@ -123,7 +122,6 @@ func googleGenerateContentToolResults(
 ) -> [AIToolResult] {
     var results: [AIToolResult] = []
     var lastCodeExecutionToolCallID: String?
-    var lastServerToolCallID: String?
     let parts = raw["candidates"]?[0]?["content"]?["parts"]?.arrayValue ?? []
     for (index, part) in parts.enumerated() {
         if let executableCode = part["executableCode"],
@@ -139,17 +137,9 @@ func googleGenerateContentToolResults(
             ))
             continue
         }
-        if let serverToolCall = part["toolCall"],
-           serverToolCall["toolType"]?.stringValue != nil {
-            lastServerToolCallID = serverToolCall["id"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
-                ?? "google-server-tool-\(index)"
-            continue
-        }
         if let serverToolResponse = part["toolResponse"],
-            let toolType = serverToolResponse["toolType"]?.stringValue {
-            let id = lastServerToolCallID
-                ?? serverToolResponse["id"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
-                ?? "google-server-tool-response-\(index)"
+           let toolType = serverToolResponse["toolType"]?.stringValue,
+           let id = serverToolResponse["id"]?.stringValue {
             results.append(AIToolResult(
                 toolCallID: id,
                 toolName: "server:\(toolType)",
@@ -157,7 +147,6 @@ func googleGenerateContentToolResults(
                 dynamic: true,
                 providerMetadata: googleServerToolProviderMetadata(id: id, type: toolType, part: part)
             ))
-            lastServerToolCallID = nil
         }
     }
     return results

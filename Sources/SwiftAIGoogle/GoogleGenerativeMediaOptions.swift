@@ -53,7 +53,7 @@ func googleEmbeddingProviderOptions(from request: EmbeddingRequest) -> [String: 
     request.providerOptions["google"]?.objectValue ?? [:]
 }
 
-func googleEmbeddingParts(text: String, content: JSONValue?) -> [JSONValue] {
+@_spi(Vertex) public func googleEmbeddingParts(text: String, content: JSONValue?) -> [JSONValue] {
     let textPart: [JSONValue] = text.isEmpty ? [] : [.object(["text": .string(text)])]
     guard let content else {
         return textPart.isEmpty ? [.object(["text": .string(text)])] : textPart
