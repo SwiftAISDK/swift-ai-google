@@ -105,6 +105,7 @@ public func googleInteractionsParsedOutput(from raw: JSONValue) -> GoogleInterac
                     name: name,
                     arguments: googleInteractionsArguments(step["arguments"]),
                     providerExecuted: true,
+                    providerMetadata: GoogleBuiltinToolMetadata(step, interactionID: interactionID).providerMetadata,
                     rawValue: step
                 )))
             } else if googleInteractionsBuiltinToolResultTypes.contains(type) {
@@ -114,7 +115,8 @@ public func googleInteractionsParsedOutput(from raw: JSONValue) -> GoogleInterac
                     toolName: name,
                     result: step["result"] ?? .null,
                     isError: step["is_error"]?.boolValue ?? false,
-                    providerExecuted: true
+                    providerExecuted: true,
+                    providerMetadata: GoogleBuiltinToolMetadata(step, interactionID: interactionID).providerMetadata
                 )))
                 content.append(contentsOf: googleInteractionsBuiltinToolResultSources(
                     from: step,

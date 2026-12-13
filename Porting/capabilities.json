@@ -35,6 +35,6 @@
         "description": "Alternative API key variable, read when neither of the variables above is set."
       }
     ],
-    "notes": "Gemini API text, embeddings, image, speech, Video, unary and Live transcription, streaming speech translation, files, decisions, extraction, realtime and batches."
+    "notes": "Gemini GenerateContent, signed Interactions history, embeddings, image editing with base and mask parts, speech, video, unary and Live transcription, streaming speech translation, files, decisions, extraction, realtime and batches."
   }
 ]

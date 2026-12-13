@@ -34,6 +34,7 @@
         "packages/google/src/google-speech-model.test.ts",
         "packages/google/src/google-supported-file-url.test.ts",
         "packages/google/src/google-tool-choice-none.test.ts",
+        "packages/google/src/google-tools.test.ts",
         "packages/google/src/google-video-model.test.ts",
         "packages/google/src/interactions/build-google-interactions-stream-transform.test.ts",
         "packages/google/src/interactions/convert-to-google-interactions-input.test.ts",
@@ -74,6 +75,7 @@
       "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleGenerativeMediaModels.swift",
       "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleGenerativeMediaOptions.swift",
       "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleImageInputCapabilities.swift",
+      "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleInteractionsBuiltinTools.swift",
       "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleInteractionsFileOptions.swift",
       "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleInteractionsMetadata.swift",
       "Packages/swift-ai-google/Sources/SwiftAIGoogle/GoogleInteractionsModel.swift",
@@ -104,6 +106,8 @@
       "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleGenerativeAIVideoAndInteractionsTests.swift",
       "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleInteractionsToolResultUpstreamTests.swift",
       "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleModelRoutingCurrentReleaseTests.swift",
+      "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleNanoBananaTests.swift",
+      "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleSignedInteractionTests.swift",
       "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleSpeechTranslationUpstreamTests.swift",
       "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleSystemInputUpstreamTests.swift",
       "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/GoogleTranscriptionUpstreamTests.swift",
@@ -117,10 +121,14 @@
       "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Weekly20261122GoogleTests.swift"
     ],
     "resources": [
+      "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Fixtures/build-google-interactions-stream-transform.json",
+      "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Fixtures/convert-to-google-interactions-input.json",
       "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Fixtures/google-live-speech-translation.chunks.txt",
+      "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Fixtures/google-text.json",
       "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Fixtures/interactions-basic.chunks.txt",
       "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Fixtures/interactions-basic.json",
-      "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Fixtures/interactions-tool-call-step2.json"
+      "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Fixtures/interactions-tool-call-step2.json",
+      "Packages/swift-ai-google/Tests/SwiftAIGoogleTests/Fixtures/parse-google-interactions-outputs.json"
     ]
   },
   "differences": [

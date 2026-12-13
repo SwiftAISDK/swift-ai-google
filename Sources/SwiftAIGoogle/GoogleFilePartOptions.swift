@@ -82,6 +82,12 @@ public struct GoogleFilePartOptions: Equatable, Sendable {
         }
     }
 
+    public enum ImageReferenceType: String, Sendable {
+        case baseImage = "BASE_IMAGE"
+        case mask = "MASK"
+    }
+
+    public var imageReferenceType: ImageReferenceType?
     public var mediaResolution: MediaResolution?
     public var documentMetadata: DocumentMetadata?
     public var spreadsheetMetadata: SpreadsheetMetadata?
@@ -93,8 +99,10 @@ public struct GoogleFilePartOptions: Equatable, Sendable {
         documentMetadata: DocumentMetadata? = nil,
         spreadsheetMetadata: SpreadsheetMetadata? = nil,
         audioMetadata: AudioMetadata? = nil,
-        videoMetadata: GoogleVideoMetadata? = nil
+        videoMetadata: GoogleVideoMetadata? = nil,
+        imageReferenceType: ImageReferenceType? = nil
     ) {
+        self.imageReferenceType = imageReferenceType
         self.mediaResolution = mediaResolution
         self.documentMetadata = documentMetadata
         self.spreadsheetMetadata = spreadsheetMetadata
@@ -104,6 +112,7 @@ public struct GoogleFilePartOptions: Equatable, Sendable {
 
     public var jsonValue: JSONValue {
         .object([
+            "imageMetadata": imageReferenceType.map { .object(["referenceType": .string($0.rawValue)]) },
             "mediaResolution": mediaResolution.map { .object(["level": .string($0.rawValue)]) },
             "documentMetadata": documentMetadata?.jsonValue,
             "spreadsheetMetadata": spreadsheetMetadata?.jsonValue,
@@ -121,6 +130,7 @@ func googleFilePartFields(
         return [:]
     }
     let specs: [(String, [GoogleInspectionField])] = [
+        ("imageMetadata", [("referenceType", googleStringIn(["BASE_IMAGE", "MASK"]))]),
         ("mediaResolution", [("level", googleStringIn(["MEDIA_RESOLUTION_LOW", "MEDIA_RESOLUTION_MEDIUM", "MEDIA_RESOLUTION_HIGH"]))]),
         ("documentMetadata", [
             ("startPage", googlePositiveFileIndex),
@@ -142,6 +152,9 @@ func googleFilePartFields(
     for (key, fields) in specs {
         guard let value = options[key], value != .null else { continue }
         let validated = try googleInspectionObject(value, argument: key, fields: fields)
+        if key == "imageMetadata", validated["referenceType"] == nil {
+            throw googleInvalidFileOption("imageMetadata.referenceType", expected: "BASE_IMAGE or MASK")
+        }
         if key == "mediaResolution", validated["level"] == nil {
             throw googleInvalidFileOption("mediaResolution.level", expected: "a supported media resolution")
         }

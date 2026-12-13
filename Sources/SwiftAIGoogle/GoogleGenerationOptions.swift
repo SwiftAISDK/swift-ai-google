@@ -4,6 +4,16 @@ import SwiftAITransport
 import SwiftAIProviderUtilities
 
 
+let googleImageSizes = ["1K", "2K", "4K", "8K", "512"]
+
+func googleValidateImageOption(_ value: JSONValue?, name: String, allowed: [String]) throws {
+    guard let value, value != .null else { return }
+    guard let text = value.stringValue, allowed.contains(text) else {
+        throw AIError.invalidArgument(argument: "providerOptions.google.\(name)",
+                                      message: "Expected one of \(allowed.joined(separator: ", ")).")
+    }
+}
+
 func googleGenerateContentOptions(from extraBody: [String: JSONValue]) -> [String: JSONValue] {
     var output = extraBody
     if let nested = output.removeValue(forKey: "google")?.objectValue {
@@ -65,6 +75,12 @@ public func googlePrepareGenerateContentOptions(
         if let requestType = options["requestType"]?.stringValue {
             headers["X-Vertex-AI-LLM-Request-Type"] = requestType
         }
+    }
+
+    if let image = options["imageConfig"] {
+        try googleValidateImageOption(image["imageSize"], name: "imageConfig.imageSize", allowed: googleImageSizes)
+        try googleValidateImageOption(image["background"], name: "imageConfig.background", allowed: ["AUTO", "TRANSPARENT", "OPAQUE"])
+        try googleValidateImageOption(image["task"], name: "imageConfig.task", allowed: ["UPSCALE", "SVG_LAYERING"])
     }
 
     // personGeneration, prominentPeople and imageOutputOptions are Vertex AI
@@ -237,6 +253,9 @@ func googleThinkingConfig(for reasoning: String?, modelID: String, warnings: ino
 // Interactions and GenerateContent use the same model-family capability gates.
 func googleReasoningEffortMap(_ modelID: String) -> [String: String] {
     guard googleIsGemini3OrNewer(modelID), !modelID.contains("gemini-3-pro-image") else { return [:] }
+    if let efforts = googleModelCapabilities(modelID)?.endpoints["generateContent"]?.capabilities["reasoning"]?["efforts"]?.arrayValue {
+        return Dictionary(uniqueKeysWithValues: efforts.compactMap(\.stringValue).map { ($0, $0) })
+    }
     var map = ["low": "low", "medium": "medium", "high": "high"]
     if googleMinimumThinkingLevelForGemini3Model(modelID) == "minimal" { map["minimal"] = "minimal" }
     if googleSupportsXhighThinking(modelID) {

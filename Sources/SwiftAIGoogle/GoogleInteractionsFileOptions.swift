@@ -117,16 +117,24 @@ public struct GoogleInteractionsFileOptions: Equatable, Sendable {
         }
     }
 
+    public enum ReferenceType: String, Sendable {
+        case baseImage = "base_image"
+        case mask
+    }
+
+    public var referenceType: ReferenceType?
     public var resolution: Resolution?
     public var processing: Processing?
 
-    public init(resolution: Resolution? = nil, processing: Processing? = nil) {
+    public init(resolution: Resolution? = nil, processing: Processing? = nil, referenceType: ReferenceType? = nil) {
+        self.referenceType = referenceType
         self.resolution = resolution
         self.processing = processing
     }
 
     public var jsonValue: JSONValue {
         .object([
+            "referenceType": referenceType.map { .string($0.rawValue) },
             "resolution": resolution.map { .string($0.rawValue) },
             "processing": processing?.jsonValue
         ])

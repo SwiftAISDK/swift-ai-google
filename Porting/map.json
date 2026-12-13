@@ -34,6 +34,7 @@
         "packages/google/src/google-speech-model.test.ts",
         "packages/google/src/google-supported-file-url.test.ts",
         "packages/google/src/google-tool-choice-none.test.ts",
+        "packages/google/src/google-tools.test.ts",
         "packages/google/src/google-video-model.test.ts",
         "packages/google/src/interactions/build-google-interactions-stream-transform.test.ts",
         "packages/google/src/interactions/convert-to-google-interactions-input.test.ts",
@@ -74,6 +75,7 @@
       "Sources/SwiftAIGoogle/GoogleGenerativeMediaModels.swift",
       "Sources/SwiftAIGoogle/GoogleGenerativeMediaOptions.swift",
       "Sources/SwiftAIGoogle/GoogleImageInputCapabilities.swift",
+      "Sources/SwiftAIGoogle/GoogleInteractionsBuiltinTools.swift",
       "Sources/SwiftAIGoogle/GoogleInteractionsFileOptions.swift",
       "Sources/SwiftAIGoogle/GoogleInteractionsMetadata.swift",
       "Sources/SwiftAIGoogle/GoogleInteractionsModel.swift",
@@ -104,6 +106,8 @@
       "Tests/SwiftAIGoogleTests/GoogleGenerativeAIVideoAndInteractionsTests.swift",
       "Tests/SwiftAIGoogleTests/GoogleInteractionsToolResultUpstreamTests.swift",
       "Tests/SwiftAIGoogleTests/GoogleModelRoutingCurrentReleaseTests.swift",
+      "Tests/SwiftAIGoogleTests/GoogleNanoBananaTests.swift",
+      "Tests/SwiftAIGoogleTests/GoogleSignedInteractionTests.swift",
       "Tests/SwiftAIGoogleTests/GoogleSpeechTranslationUpstreamTests.swift",
       "Tests/SwiftAIGoogleTests/GoogleSystemInputUpstreamTests.swift",
       "Tests/SwiftAIGoogleTests/GoogleTranscriptionUpstreamTests.swift",
@@ -117,10 +121,14 @@
       "Tests/SwiftAIGoogleTests/Weekly20261122GoogleTests.swift"
     ],
     "resources": [
+      "Tests/SwiftAIGoogleTests/Fixtures/build-google-interactions-stream-transform.json",
+      "Tests/SwiftAIGoogleTests/Fixtures/convert-to-google-interactions-input.json",
       "Tests/SwiftAIGoogleTests/Fixtures/google-live-speech-translation.chunks.txt",
+      "Tests/SwiftAIGoogleTests/Fixtures/google-text.json",
       "Tests/SwiftAIGoogleTests/Fixtures/interactions-basic.chunks.txt",
       "Tests/SwiftAIGoogleTests/Fixtures/interactions-basic.json",
-      "Tests/SwiftAIGoogleTests/Fixtures/interactions-tool-call-step2.json"
+      "Tests/SwiftAIGoogleTests/Fixtures/interactions-tool-call-step2.json",
+      "Tests/SwiftAIGoogleTests/Fixtures/parse-google-interactions-outputs.json"
     ]
   },
   "differences": [

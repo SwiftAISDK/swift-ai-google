@@ -47,6 +47,7 @@ import SwiftAITransport
         ("gemini-3.7-flash-preview", "minimal", "low"),
         ("gemini-3.7-flash-preview", "none", "low"),
         ("gemini-flash-latest", "minimal", "low"),
+        ("gemini-nano-banana-2.1", "low", "minimal"),
         ("gemini-flash-latest", "none", "low"),
         ("models/gemini-3.7-flash", "minimal", "low"),
         ("gemini-3.8-flash", "minimal", "low"),

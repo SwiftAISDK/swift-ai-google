@@ -45,6 +45,11 @@ public func googleInteractionsPreparedCall(for request: LanguageModelRequest, mo
     }
     let callResponseFormat = googleInteractionsResolvedCallResponseFormat(request: request, options: &options)
     let providerResponseFormat = options.removeValue(forKey: "responseFormat")
+    try googleValidateImageOption(options["imageTask"], name: "imageTask", allowed: ["upscale", "svg_layering"])
+    for entry in providerResponseFormat?.arrayValue ?? [] where entry["type"] == "image" {
+        try googleValidateImageOption(entry["imageSize"], name: "responseFormat.imageSize", allowed: googleImageSizes)
+        try googleValidateImageOption(entry["background"], name: "responseFormat.background", allowed: ["auto", "transparent", "opaque"])
+    }
     let mediaResolution = try googleInteractionsMediaResolution(options["mediaResolution"])
     let optionSystemInstruction = try googleInteractionsSystemInstruction(options["systemInstruction"])
     let previousInteractionID = options["previousInteractionId"]?.stringValue
@@ -124,6 +129,7 @@ public func googleInteractionsPreparedCall(for request: LanguageModelRequest, mo
             providerOptionsEffort: options["thinkingLevel"]?.stringValue
         ) { generationConfig["thinking_level"] = .string(thinkingLevel) }
         if let thinkingSummaries = options["thinkingSummaries"] { generationConfig["thinking_summaries"] = thinkingSummaries }
+        if let task = options["imageTask"], task != .null { generationConfig["image_config"] = ["task": task] }
         if !generationConfig.isEmpty {
             body["generation_config"] = .object(generationConfig)
         }
@@ -162,6 +168,7 @@ private func googleInteractionsPrompt(
 ) throws -> (systemTexts: [String], steps: [JSONValue]) {
     var systemTexts: [String] = []
     var steps: [JSONValue] = []
+    var replay = GoogleBuiltinToolReplay()
     var update: GoogleInteractionsSystemUpdate?
     let followingUserError = AIError.invalidArgument(
         argument: "prompt", message: "google.interactions system_input must be followed directly by a user message."
@@ -214,7 +221,7 @@ private func googleInteractionsPrompt(
             continue
         }
         if update != nil, message.role != .user { throw followingUserError }
-        let converted = try googleInteractionsSteps(message, mediaResolution: mediaResolution, warnings: &warnings)
+        let converted = try googleInteractionsSteps(message, replay: &replay, mediaResolution: mediaResolution, warnings: &warnings)
         if let pending = update {
             guard !converted.isEmpty,
                   !pending.content.isEmpty || !pending.addedTools.isEmpty || !pending.removedTools.isEmpty else {
@@ -292,8 +299,9 @@ private func googleInteractionsCompactMessages(
     return output
 }
 
-func googleInteractionsSteps(
+private func googleInteractionsSteps(
     _ message: AIMessage,
+    replay: inout GoogleBuiltinToolReplay,
     mediaResolution: String? = nil,
     warnings: inout [AIWarning]
 ) throws -> [JSONValue] {
@@ -331,16 +339,24 @@ func googleInteractionsSteps(
                 steps.append(.object(step))
             case let .toolCall(call):
                 flushModelOutput()
+                let arguments = googleInteractionsToolArguments(call.arguments)
+                if call.providerExecuted {
+                    if let step = replay.call(call, arguments: arguments, warnings: &warnings) { steps.append(step) }
+                    continue
+                }
                 var step: [String: JSONValue] = [
                     "type": .string("function_call"),
                     "id": .string(call.id),
                     "name": .string(call.name),
-                    "arguments": googleInteractionsToolArguments(call.arguments)
+                    "arguments": arguments
                 ]
-                if let signature = googleInteractionsSignature(from: call.providerMetadata) {
+                if let signature = googleInteractionsSignature(from: call.providerMetadata), !signature.isEmpty {
                     step["signature"] = .string(signature)
                 }
                 steps.append(.object(step))
+            case let .toolResult(result):
+                flushModelOutput()
+                if let step = replay.result(result, warnings: &warnings) { steps.append(step) }
             case let .custom(value, providerMetadata):
                 flushModelOutput()
                 let kind = value["kind"]?.stringValue
@@ -566,6 +582,14 @@ private func googleInteractionsFileContent(
         return nil
     }
     var block = try googleInteractionsFileFields(file.providerMetadata, kind: kind, mediaResolution: mediaResolution)
+    if let reference = file.providerMetadata["google"]?["referenceType"], reference != .null {
+        try googleValidateImageOption(reference, name: "referenceType", allowed: ["base_image", "mask"])
+        if kind == "image" {
+            block["annotations"] = [["type": "image_metadata", "reference_type": reference]]
+        } else {
+            warnings.append(.init(type: "other", message: "google.interactions: referenceType applies to image parts only; ignored for \"\(file.mediaType)\"."))
+        }
+    }
     block["type"] = .string(kind)
     if isFullMediaType(file.mediaType) { block["mime_type"] = .string(file.mediaType) }
     switch file.source {
@@ -684,6 +708,7 @@ func googleInteractionsWarnings(request: LanguageModelRequest, options: [String:
     if isCustomReasoning(request.reasoning) { droppedFields.append("reasoning") }
     if options["thinkingLevel"] != nil { droppedFields.append("thinkingLevel") }
     if options["thinkingSummaries"] != nil { droppedFields.append("thinkingSummaries") }
+    if let task = options["imageTask"], task != .null { droppedFields.append("imageTask") }
     if options["imageConfig"] != nil { droppedFields.append("imageConfig") }
     if !droppedFields.isEmpty {
         let verb = droppedFields.count == 1 ? "is" : "are"
@@ -699,6 +724,7 @@ func googleInteractionsSnakeCaseObject(_ value: JSONValue) -> JSONValue {
     guard let object = value.objectValue else { return value }
     var converted: [String: JSONValue] = [:]
     for (key, value) in object {
+        if value == .null, ["background", "imageSize"].contains(key), object["type"] == "image" { continue }
         let mappedKey: String
         switch key {
         case "mimeType": mappedKey = "mime_type"

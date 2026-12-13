@@ -5,7 +5,7 @@ public func googleModelCapabilities(_ modelID: String) -> AIModelCapabilityDescr
     publishedModelCatalog.description(for: modelID)
 }
 
-// Source: @ai-sdk/google@4.0.133 published model capability lookup.
+// Source: @ai-sdk/google@4.0.139 published model capability lookup.
 private let publishedModelCatalog = try! AIModelCapabilityCatalog(
     provider: "google",
     groupsJSON: #"""
@@ -3738,6 +3738,144 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
         },
         "modelIDs": [
           "gemini-nano-banana-2.1"
+        ]
+      },
+      {
+        "endpoints": {
+          "generateContent": {
+            "capabilities": {
+              "inputs": {
+                "audio": false,
+                "externalFileUrls": true,
+                "image": true
+              },
+              "objectGeneration": false,
+              "reasoning": {
+                "efforts": [
+                  "minimal",
+                  "medium",
+                  "high"
+                ],
+                "maxBudget": 24576,
+                "support": true
+              },
+              "sampling": {
+                "logprobs": false,
+                "penalties": "unknown",
+                "temperature": "unknown",
+                "topK": "unknown",
+                "topP": "unknown"
+              },
+              "structuredOutput": {
+                "withFunctionTools": false
+              },
+              "systemInput": false,
+              "tools": {
+                "codeExecution": false,
+                "fileSearch": false,
+                "functionResponseParts": false,
+                "googleSearch": true,
+                "mixed": false,
+                "providerTools": true,
+                "streaming": false,
+                "thoughtSignatures": false,
+                "urlContext": false,
+                "usage": false
+              }
+            },
+            "operation": "language",
+            "providerOptions": {
+              "audioTimestamp": {
+                "description": "Enable timestamp understanding for audio.",
+                "support": true
+              },
+              "cachedContent": {
+                "description": "Cached content to use as request context.",
+                "support": true
+              },
+              "continuationToken": {
+                "description": "Resume a response using its continuation token.",
+                "support": true
+              },
+              "imageConfig": {
+                "description": "Image generation configuration.",
+                "support": true
+              },
+              "labels": {
+                "description": "Billing labels. Vertex AI only.",
+                "support": {
+                  "condition": "Only supported on the Vertex AI API."
+                }
+              },
+              "mediaResolution": {
+                "description": "Resolution used to process media inputs.",
+                "support": true
+              },
+              "requestType": {
+                "description": "Request routing type. Vertex AI only.",
+                "support": {
+                  "condition": "Only supported on the Vertex AI API."
+                }
+              },
+              "responseModalities": {
+                "description": "Response modalities to generate.",
+                "support": {
+                  "condition": "Supports IMAGE or TEXT and IMAGE together. TEXT-only output was not confirmed; AUDIO output is not supported."
+                }
+              },
+              "retrievalConfig": {
+                "description": "Retrieval configuration for tools.",
+                "support": true
+              },
+              "safetySettings": {
+                "description": "Safety settings for the request.",
+                "support": true
+              },
+              "serviceTier": {
+                "description": "Service tier. Gemini API only.",
+                "support": {
+                  "condition": "Only supported on the Gemini API."
+                }
+              },
+              "sharedRequestType": {
+                "description": "Shared PayGo tier. Vertex AI only.",
+                "support": {
+                  "condition": "Only supported on the Vertex AI API."
+                }
+              },
+              "streamFunctionCallArguments": {
+                "description": "Stream function arguments. Vertex AI only.",
+                "support": {
+                  "condition": "Only supported for streaming requests on the Vertex AI API with Gemini 3 or newer."
+                }
+              },
+              "structuredOutputs": {
+                "description": "Whether to send the JSON response schema.",
+                "support": true
+              },
+              "thinkingConfig": {
+                "description": "Thinking budget, level, and thought output.",
+                "support": true
+              },
+              "threshold": {
+                "description": "Default threshold for configurable safety categories.",
+                "support": true
+              }
+            }
+          },
+          "image": {
+            "capabilities": {},
+            "operation": "image"
+          },
+          "interactions": {
+            "capabilities": {
+              "systemInput": false
+            },
+            "operation": "language"
+          }
+        },
+        "modelIDs": [
+          "gemini-nano-banana-3"
         ]
       },
       {

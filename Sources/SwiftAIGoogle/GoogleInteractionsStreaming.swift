@@ -176,16 +176,18 @@ public struct GoogleInteractionsStreamingContent {
             guard let type = step["type"]?.stringValue else { break }
             if googleInteractionsBuiltinToolCallTypes.contains(type) {
                 builtinCalls[key] = GoogleInteractionsStreamingBuiltinCall(
+                    metadata: .init(step, interactionID: interactionID),
                     type: type,
-                    id: step["id"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 } ?? generateId(),
+                    id: step["id"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 } ?? "\(interactionID ?? "interaction"):\(key)",
                     name: googleInteractionsBuiltinToolName(type: type, explicitName: step["name"]?.stringValue),
                     arguments: step["arguments"] ?? .object([:]),
                     rawValue: step
                 )
             } else if googleInteractionsBuiltinToolResultTypes.contains(type) {
                 builtinResults[key] = GoogleInteractionsStreamingBuiltinResult(
+                    metadata: .init(step, interactionID: interactionID),
                     type: type,
-                    callID: step["call_id"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 } ?? generateId(),
+                    callID: step["call_id"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 } ?? "\(interactionID ?? "interaction"):\(key)",
                     name: googleInteractionsBuiltinToolName(type: type, explicitName: step["name"]?.stringValue),
                     result: step["result"] ?? .null,
                     isError: step["is_error"]?.boolValue ?? false
@@ -220,6 +222,7 @@ public struct GoogleInteractionsStreamingContent {
         }
         if var pending = builtinCalls[key] {
             guard delta["type"]?.stringValue == pending.type else { return [] }
+            pending.metadata.merge(delta, interactionID: interactionID)
             if let id = delta["id"]?.stringValue, !id.isEmpty {
                 pending.id = id
             }
@@ -236,6 +239,7 @@ public struct GoogleInteractionsStreamingContent {
         }
         if var pending = builtinResults[key] {
             guard delta["type"]?.stringValue == pending.type else { return [] }
+            pending.metadata.merge(delta, interactionID: interactionID)
             if let callID = delta["call_id"]?.stringValue, !callID.isEmpty {
                 pending.callID = callID
             }
@@ -331,6 +335,7 @@ public struct GoogleInteractionsStreamingContent {
                 name: pending.name,
                 arguments: googleInteractionsArguments(pending.arguments),
                 providerExecuted: true,
+                providerMetadata: pending.metadata.providerMetadata,
                 rawValue: pending.rawValue
             )))
         }
@@ -382,6 +387,7 @@ public struct GoogleInteractionsStreamingContent {
                 name: pending.name,
                 arguments: googleInteractionsArguments(pending.arguments),
                 providerExecuted: true,
+                providerMetadata: pending.metadata.providerMetadata,
                 rawValue: pending.rawValue
             )))
         }
@@ -414,6 +420,7 @@ private struct GoogleInteractionsStreamingCustom {
 }
 
 private struct GoogleInteractionsStreamingBuiltinCall {
+    var metadata: GoogleBuiltinToolMetadata
     var type: String
     var id: String
     var name: String
@@ -422,6 +429,7 @@ private struct GoogleInteractionsStreamingBuiltinCall {
 }
 
 private struct GoogleInteractionsStreamingBuiltinResult {
+    var metadata: GoogleBuiltinToolMetadata
     var type: String
     var callID: String
     var name: String
@@ -439,7 +447,8 @@ private func googleInteractionsStreamingBuiltinResultParts(
         toolName: pending.name,
         result: pending.result,
         isError: pending.isError,
-        providerExecuted: true
+        providerExecuted: true,
+        providerMetadata: pending.metadata.providerMetadata
     ))]
     let sourceStep: JSONValue = .object([
         "type": .string(pending.type),

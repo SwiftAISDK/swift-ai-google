@@ -55,7 +55,9 @@ func googleModelCapabilities(for modelID: String) -> GoogleModelCapabilities {
             ?? ((isGeminiModel && !isKnownPreGemini2Model) || normalizedModelID.contains("nano-banana")),
         supportsFileSearch: publishedTools?["fileSearch"]?.boolValue ?? (isGemini25Model || usesGemini3Features),
         usesGemini3Features: usesGemini3Features,
-        hasNativeFunctionTools: modelID != "gemini-nano-banana-2.1",
+        // The 2.1 catalog permits streaming calls, but not the native JSON
+        // tool fallback, thought signatures or multimodal function results.
+        hasNativeFunctionTools: modelID != "gemini-nano-banana-2.1" && publishedTools?["usage"]?.boolValue != false,
         supportsMixedTools: publishedTools?["mixed"]?.boolValue
     )
 }
