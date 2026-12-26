@@ -36,6 +36,12 @@ public func googlePrepareGenerateContentOptions(
         options.merge(providerOptions.filter { googleKnownLanguageProviderOptionKeys.contains($0.key) }) { _, providerValue in providerValue }
     }
 
+    if let control = options["cacheControl"] {
+        guard control["mode"] == "OFF" else {
+            throw AIError.invalidArgument(argument: "cacheControl.mode", message: "Google cacheControl.mode must be OFF.")
+        }
+        options["cacheControl"] = ["mode": "OFF"]
+    }
     if let token = options["continuationToken"], token.stringValue == nil {
         throw AIError.invalidArgument(argument: "continuationToken", message: "Google continuationToken must be a string.")
     }
@@ -175,7 +181,7 @@ public func googleApplyProviderGenerationOptions(_ options: [String: JSONValue],
 
 public func googleTopLevelGenerateContentOptions(_ options: [String: JSONValue]) -> [String: JSONValue] {
     var output: [String: JSONValue] = [:]
-    for key in ["cachedContent", "labels", "serviceTier", "continuationToken"] {
+    for key in ["cachedContent", "cacheControl", "labels", "serviceTier", "continuationToken"] {
         if let value = options[key] {
             output[key] = value
         }
@@ -299,7 +305,7 @@ private func googleMinimumThinkingLevelForGemini3Model(_ modelID: String) -> Str
 }
 
 private func googleSupportsXhighThinking(_ modelID: String) -> Bool {
-    modelID.range(of: #"(^|[/.])gemini-4-(?:hydrogen|neon)(?:-|$)"#, options: [.regularExpression, .caseInsensitive]) != nil
+    modelID.range(of: #"(^|[/.])gemini-(?:4-(?:hydrogen|neon)|helium)(?:-|$)"#, options: [.regularExpression, .caseInsensitive]) != nil
 }
 
 func googleMaxThinkingTokensForGemini25Model(_ modelID: String) -> Int {
@@ -318,6 +324,7 @@ let googleKnownLanguageProviderOptionKeys: Set<String> = [
     "responseModalities",
     "thinkingConfig",
     "cachedContent",
+    "cacheControl",
     "structuredOutputs",
     "safetySettings",
     "threshold",

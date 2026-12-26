@@ -153,7 +153,15 @@ private func googleUserParts(_ part: AIContentPart, options: GooglePromptConvers
     case let .text(text, _), let .reasoning(text, _):
         return [.object(["text": .string(text)])]
     case let .imageURL(url, _):
-        return try withFileOptions(["fileData": .object(["fileUri": .string(url)])])
+        var file: [String: JSONValue] = ["fileUri": .string(url)]
+        let meta = googlePartProviderOptions(part.providerMetadata, providerOptionsNames: options.providerOptionsNames)
+        if let mime = meta?["mimeType"] {
+            guard let value = mime.stringValue, value.contains("/") else {
+                throw AIError.invalidArgument(argument: "mimeType", message: "Expected a MIME type for the remote file.")
+            }
+            file["mimeType"] = mime
+        }
+        return try withFileOptions(["fileData": .object(file)])
     case let .data(mimeType, data, _), let .file(mimeType, data, _, _):
         return try withFileOptions([
             "inlineData": .object([

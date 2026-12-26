@@ -7,6 +7,15 @@ import SwiftAITransport
 @testable import SwiftAIGoogle
 
 @Suite struct Weekly20261108GoogleNativeSessionTests {
+    @Test func sendsVideoFramesWithoutChangingAudioRate() async throws {
+        let model = try GoogleGenerativeAIProvider(configuration: .init(apiKey: "key")).realtimeModel("test-model")
+        #expect(try await model.serializeClientEvent(.inputVideoAppend(frame: "base64png", mediaType: "image/png", eventID: "frame-1")) ==
+            .json(["realtimeInput": ["video": ["data": "base64png", "mimeType": "image/png"]]]))
+        _ = try await model.serializeClientEvent(.inputVideoAppend(frame: "f", mediaType: "image/jpeg"))
+        #expect(try await model.serializeClientEvent(.inputAudioAppend(audio: "a")) ==
+            .json(["realtimeInput": ["audio": ["data": "a", "mimeType": "audio/pcm;rate=16000"]]]))
+    }
+
     @Test func serverConnectionComposesSetupInputUsageAndClosure() async throws {
         let socket = WeeklyRealtimeFixture()
         let model = try GoogleGenerativeAIProvider(configuration: .init(apiKey: "key")).realtimeModel("gemini-3.8-live")

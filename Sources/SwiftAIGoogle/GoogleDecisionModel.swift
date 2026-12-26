@@ -42,16 +42,27 @@ public final class GoogleDecisionModel: AIDecisionModelV4, Sendable {
             }
             questions[id] = .object(["type": .string(type), "instructions": .string(try text(instructions)), "criteria": criteria])
         }
-        let input: [JSONValue] = try options.state.map { part in
+        let namespaces = config.providerID.contains("vertex") ? ["googleVertex", "vertex", "google"] : ["google"]
+        let namespace = namespaces.first { options.providerOptions[$0] != nil } ?? "google"
+        let settings = options.providerOptions[namespace]?.objectValue ?? [:]
+        let defaultResolution = try resolution(settings["mediaResolution"], argument: "providerOptions.\(namespace).mediaResolution")
+        let input: [JSONValue] = try options.state.enumerated().map { index, part in
             switch part {
             case let .text(value): return ["type": "text", "text": .string(value)]
             case let .json(value): return ["type": "text", "text": .string(String(decoding: try encodeJSONBody(value), as: UTF8.self))]
-            case let .file(mediaType, data, _, _):
+            case let .file(mediaType, data, _, fileOptions):
                 let type = mediaType == "application/pdf" ? "document" : topLevelMediaType(mediaType)
                 guard ["image", "audio", "video", "document"].contains(type) else {
                     throw AIDecisionUnsupportedFunctionalityError(functionality: "Google decision file media type: \(mediaType)")
                 }
                 var result: [String: JSONValue] = ["type": .string(type), "mime_type": .string(mediaType)]
+                let fileNamespace = namespaces.first { fileOptions[$0] != nil } ?? "google"
+                let argument = "state[\(index)].providerOptions.\(fileNamespace).resolution"
+                let fileResolution = try resolution(fileOptions[fileNamespace]?["resolution"], argument: argument)
+                if type == "audio" && fileResolution != nil {
+                    throw invalidArgument(argument, "Google Decisions does not support resolution for audio.")
+                }
+                if type != "audio" { result["resolution"] = fileResolution ?? defaultResolution }
                 switch data {
                 case let .data(bytes): result["data"] = .string(bytes.base64EncodedString())
                 case let .base64(value): result["data"] = .string(value)
@@ -61,8 +72,18 @@ public final class GoogleDecisionModel: AIDecisionModelV4, Sendable {
                 return .object(result)
             }
         }
-        let result = try await config.sendJSONResponse(path: "/decisions", modelID: modelID,
-            body: ["model": .string(modelID), "input": .array(input), "questions": .object(questions)], headers: options.headers, abortSignal: options.abortSignal)
+        let result: (json: JSONValue, response: AIHTTPResponse)
+        do {
+            result = try await config.sendJSONResponse(path: "/decisions", modelID: modelID,
+                body: ["model": .string(modelID), "input": .array(input), "questions": .object(questions)], headers: options.headers, abortSignal: options.abortSignal)
+        } catch AIError.apiCall(var error) {
+            // Decisions can return a string error code without an RPC status.
+            if let body = try? JSONDecoder().decode(JSONValue.self, from: Data(error.responseBody.utf8)),
+               let message = body["error"]?["message"]?.stringValue {
+                error.message = message
+            }
+            throw AIError.apiCall(error)
+        }
         try options.abortSignal?.throwIfAborted()
         let raw = result.json
         let blocked = raw["prompt_feedback"]?["block_reason"]?.stringValue != nil
@@ -96,7 +117,7 @@ public final class GoogleDecisionModel: AIDecisionModelV4, Sendable {
         var warnings: [AIWarning] = []
         if options.maxOutputTokens != nil { warnings.append(.init(type: "unsupported", feature: "maxOutputTokens")) }
         if options.reasoning != nil { warnings.append(.init(type: "unsupported", feature: "reasoning")) }
-        warnings += (options.providerOptions["google"]?.objectValue ?? [:]).keys.sorted().map { .init(type: "unsupported", feature: "providerOptions.google.\($0)") }
+        warnings += settings.keys.sorted().filter { $0 != "mediaResolution" }.map { .init(type: "unsupported", feature: "providerOptions.\(namespace).\($0)") }
         let usage: AIDecisionModelUsage?
         if let rawUsage = raw["usage"], rawUsage != .null {
             guard rawUsage.objectValue != nil else { throw invalid("Invalid decision usage.") }
@@ -108,6 +129,14 @@ public final class GoogleDecisionModel: AIDecisionModelV4, Sendable {
         return .init(answers: answers, usage: usage, warnings: warnings, providerMetadata: ["google": .object(metadata)],
                      response: .init(modelID: modelID, headers: result.response.headers, body: raw))
     }
+    private func resolution(_ value: JSONValue?, argument: String) throws -> JSONValue? {
+        guard let value else { return nil }
+        guard let name = value.stringValue, ["low", "medium", "high", "ultra_high"].contains(name) else {
+            throw invalidArgument(argument, "Expected low, medium, high or ultra_high.")
+        }
+        return value
+    }
+
     private func text(_ value: JSONValue) throws -> String {
         if let text = value.stringValue { return text }
         return String(decoding: try encodeJSONBody(value), as: UTF8.self)

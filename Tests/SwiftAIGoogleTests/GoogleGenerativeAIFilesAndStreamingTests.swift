@@ -6,6 +6,23 @@
 import Foundation
 import Testing
 
+@Test(arguments: ["{}", "{\"file\":{}}", "{\"file\":{\"name\":\"files/abc\",\"state\":\"ACTIVE\",\"uri\":\"uri\",\"mimeType\":1}}"])
+func googleFilesRejectInvalidUploadResponseWithoutExposingSessionURL(_ body: String) async throws {
+    let transport = RecordingTransport(responses: [
+        AIHTTPResponse(statusCode: 200, headers: ["x-goog-upload-url": "https://upload.example.com/session"], body: Data()),
+        jsonResponse(body)
+    ])
+    let provider = try GoogleGenerativeAIProvider(configuration: .init(apiKey: "test-key", transport: transport))
+    do {
+        _ = try await provider.files().uploadFile(.init(data: Data([1]), mediaType: "text/plain"))
+        Issue.record("Expected an invalid upload response")
+    } catch AIError.apiCall(let error) {
+        #expect(error.message == "Invalid JSON response")
+        #expect(error.url == "https://generativelanguage.googleapis.com/upload/v1beta/files")
+        #expect(error.statusCode == 200)
+    }
+}
+
 @Test func googleFilesUploadUsesResumableUploadFlow() async throws {
     let transport = RecordingTransport(responses: [
         AIHTTPResponse(statusCode: 200, headers: ["x-goog-upload-url": "https://upload.example.com/session"], body: Data()),

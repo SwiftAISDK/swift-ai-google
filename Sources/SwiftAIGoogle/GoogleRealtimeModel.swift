@@ -34,12 +34,15 @@ public final class GoogleRealtimeModel: AIRealtimeModelV4, @unchecked Sendable {
             "bidiGenerateContentSetup": googleRealtimeSessionConfig(options.sessionConfig, modelID: modelID)
         ])
         var components = try googleRealtimeURL(config.baseURL, path: "/v1alpha/auth_tokens", websocket: false)
+        guard let endpoint = components.url else { throw AIError.invalidURL(config.baseURL) }
         components.percentEncodedQuery = "key=" + googleRealtimeQueryValue(apiKey)
         guard let url = components.url else { throw AIError.invalidURL(config.baseURL) }
         let response = try await config.transport.send(AIHTTPRequest(method: "POST", url: url, headers: ["content-type": "application/json"], body: try encodeJSONBody(body), abortSignal: options.abortSignal))
         guard (200..<300).contains(response.statusCode) else { throw config.httpStatusError(response) }
-        let raw = try response.jsonValue()
-        guard let token = raw["name"]?.stringValue, !token.isEmpty else { throw AIError.invalidResponse(provider: providerID, message: "Google realtime auth token response did not contain a name.") }
+        guard let raw = try? response.jsonValue(), let token = raw["name"]?.stringValue, !token.isEmpty,
+              raw["expireTime"] == nil || raw["expireTime"] == .null || raw["expireTime"]?.stringValue != nil else {
+            throw googleInvalidJSONResponse(response, provider: providerID, endpoint: endpoint)
+        }
         let expiry = raw["expireTime"]?.stringValue.flatMap { formatter.date(from: $0) ?? ISO8601DateFormatter().date(from: $0) }.map { Int($0.timeIntervalSince1970) }
         return .init(token: token, url: try googleRealtimeURLString(config.baseURL, server: false), expiresAt: expiry)
     }
@@ -213,6 +216,8 @@ private final class GoogleRealtimeMapper: @unchecked Sendable {
                 return .json(.object(["setup": googleRealtimeSessionConfig(config, modelID: modelID)]))
             case let .inputAudioAppend(audio), let .inputAudioAppendWithEventID(audio, _):
                 return .json(.object(["realtimeInput": .object(["audio": .object(["data": .string(audio), "mimeType": .string("audio/pcm;rate=\(inputRate)")])])]))
+            case let .inputVideoAppend(frame, mediaType, _):
+                return .json(["realtimeInput": ["video": ["data": .string(frame), "mimeType": .string(mediaType)]]])
             case .inputAudioCommit: return .json(.object(["realtimeInput": .object(["audioStreamEnd": true])]))
             case let .conversationItemCreate(item):
                 switch item {

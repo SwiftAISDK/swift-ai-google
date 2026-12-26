@@ -5,7 +5,7 @@ public func googleModelCapabilities(_ modelID: String) -> AIModelCapabilityDescr
     publishedModelCatalog.description(for: modelID)
 }
 
-// Source: @ai-sdk/google@4.0.139 published model capability lookup.
+// Source: @ai-sdk/google@4.0.149 published model capability lookup.
 private let publishedModelCatalog = try! AIModelCapabilityCatalog(
     provider: "google",
     groupsJSON: #"""
@@ -53,6 +53,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
             "providerOptions": {
               "audioTimestamp": {
                 "description": "Enable timestamp understanding for audio.",
+                "support": "unknown"
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
                 "support": "unknown"
               },
               "cachedContent": {
@@ -186,6 +190,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                 "description": "Enable timestamp understanding for audio.",
                 "support": "unknown"
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": "unknown"
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": "unknown"
@@ -306,6 +314,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
             "providerOptions": {
               "audioTimestamp": {
                 "description": "Enable timestamp understanding for audio.",
+                "support": "unknown"
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
                 "support": "unknown"
               },
               "cachedContent": {
@@ -433,6 +445,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
             "providerOptions": {
               "audioTimestamp": {
                 "description": "Enable timestamp understanding for audio.",
+                "support": "unknown"
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
                 "support": "unknown"
               },
               "cachedContent": {
@@ -574,6 +590,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                   "condition": "Only supported on the Vertex AI API."
                 }
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": true
@@ -704,6 +724,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
             "providerOptions": {
               "audioTimestamp": {
                 "description": "Enable timestamp understanding for audio.",
+                "support": "unknown"
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
                 "support": "unknown"
               },
               "cachedContent": {
@@ -843,6 +867,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                   "condition": "Only supported on the Vertex AI API."
                 }
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": true
@@ -975,6 +1003,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
             "providerOptions": {
               "audioTimestamp": {
                 "description": "Enable timestamp understanding for audio.",
+                "support": "unknown"
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
                 "support": "unknown"
               },
               "cachedContent": {
@@ -1117,6 +1149,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                 "description": "Enable timestamp understanding for audio.",
                 "support": "unknown"
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": "unknown"
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": "unknown"
@@ -1240,6 +1276,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
             "providerOptions": {
               "audioTimestamp": {
                 "description": "Enable timestamp understanding for audio.",
+                "support": "unknown"
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
                 "support": "unknown"
               },
               "cachedContent": {
@@ -1383,6 +1423,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                   "condition": "Only supported on the Vertex AI API."
                 }
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": true
@@ -1513,6 +1557,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
             "providerOptions": {
               "audioTimestamp": {
                 "description": "Enable timestamp understanding for audio.",
+                "support": "unknown"
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
                 "support": "unknown"
               },
               "cachedContent": {
@@ -1657,6 +1705,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                   "condition": "Only supported on the Vertex AI API."
                 }
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": true
@@ -1799,6 +1851,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                   "condition": "Only supported on the Vertex AI API."
                 }
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": true
@@ -1938,6 +1994,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                 "description": "Enable timestamp understanding for audio.",
                 "support": "unknown"
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": "unknown"
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": "unknown"
@@ -2073,6 +2133,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                 "support": {
                   "condition": "Only supported on the Vertex AI API."
                 }
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
               },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
@@ -2218,6 +2282,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                   "condition": "Only supported on the Vertex AI API."
                 }
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": true
@@ -2352,6 +2420,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
             "providerOptions": {
               "audioTimestamp": {
                 "description": "Enable timestamp understanding for audio.",
+                "support": "unknown"
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
                 "support": "unknown"
               },
               "cachedContent": {
@@ -2494,6 +2566,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                   "condition": "Only supported on the Vertex AI API."
                 }
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": true
@@ -2631,6 +2707,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                 "description": "Enable timestamp understanding for audio.",
                 "support": "unknown"
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": "unknown"
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": "unknown"
@@ -2762,6 +2842,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                 "support": {
                   "condition": "Only supported on the Vertex AI API."
                 }
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
               },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
@@ -2927,6 +3011,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                   "condition": "Only supported on the Vertex AI API."
                 }
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": true
@@ -3079,6 +3167,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                   "condition": "Only supported on the Vertex AI API."
                 }
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": true
@@ -3217,6 +3309,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                 "support": {
                   "condition": "Only supported on the Vertex AI API."
                 }
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
               },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
@@ -3358,6 +3454,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                   "condition": "Only supported on the Vertex AI API."
                 }
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": true
@@ -3452,7 +3552,8 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
           }
         },
         "modelIDs": [
-          "gemini-decision-1"
+          "gemini-decision-1",
+          "gemini-decision-2"
         ]
       },
       {
@@ -3517,6 +3618,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
             "providerOptions": {
               "audioTimestamp": {
                 "description": "Enable timestamp understanding for audio.",
+                "support": "unknown"
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
                 "support": "unknown"
               },
               "cachedContent": {
@@ -3602,6 +3707,151 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
           "generateContent": {
             "capabilities": {
               "inputs": {
+                "audio": true,
+                "externalFileUrls": true,
+                "image": true
+              },
+              "objectGeneration": true,
+              "reasoning": {
+                "efforts": [
+                  "minimal",
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh"
+                ],
+                "maxBudget": 24576,
+                "minBudget": 0,
+                "support": true
+              },
+              "sampling": {
+                "logprobs": false,
+                "penalties": {
+                  "condition": "Only supported on the Vertex AI API."
+                },
+                "temperature": true,
+                "topK": true,
+                "topP": true
+              },
+              "structuredOutput": {
+                "withFunctionTools": true
+              },
+              "systemInput": false,
+              "tools": {
+                "codeExecution": true,
+                "fileSearch": true,
+                "functionResponseParts": true,
+                "googleSearch": true,
+                "mixed": true,
+                "providerTools": true,
+                "streaming": true,
+                "thoughtSignatures": true,
+                "urlContext": true,
+                "usage": true
+              }
+            },
+            "operation": "language",
+            "providerOptions": {
+              "audioTimestamp": {
+                "description": "Enable timestamp understanding for audio.",
+                "support": {
+                  "condition": "Only supported on the Vertex AI API."
+                }
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
+              },
+              "cachedContent": {
+                "description": "Cached content to use as request context.",
+                "support": true
+              },
+              "continuationToken": {
+                "description": "Resume a response using its continuation token.",
+                "support": true
+              },
+              "imageConfig": {
+                "description": "Image generation configuration.",
+                "support": {
+                  "condition": "The Gemini API accepts imageSize, but does not support aspectRatio for this model. Image generation was not verified."
+                }
+              },
+              "labels": {
+                "description": "Billing labels. Vertex AI only.",
+                "support": {
+                  "condition": "Only supported on the Vertex AI API."
+                }
+              },
+              "mediaResolution": {
+                "description": "Resolution used to process media inputs.",
+                "support": true
+              },
+              "requestType": {
+                "description": "Request routing type. Vertex AI only.",
+                "support": {
+                  "condition": "Only supported on the Vertex AI API."
+                }
+              },
+              "responseModalities": {
+                "description": "Response modalities to generate.",
+                "support": true
+              },
+              "retrievalConfig": {
+                "description": "Retrieval configuration for tools.",
+                "support": true
+              },
+              "safetySettings": {
+                "description": "Safety settings for the request.",
+                "support": true
+              },
+              "serviceTier": {
+                "description": "Service tier. Gemini API only.",
+                "support": {
+                  "condition": "Only supported on the Gemini API."
+                }
+              },
+              "sharedRequestType": {
+                "description": "Shared PayGo tier. Vertex AI only.",
+                "support": {
+                  "condition": "Only supported on the Vertex AI API."
+                }
+              },
+              "streamFunctionCallArguments": {
+                "description": "Stream function arguments. Vertex AI only.",
+                "support": {
+                  "condition": "Only supported for streaming requests on the Vertex AI API with Gemini 3 or newer."
+                }
+              },
+              "structuredOutputs": {
+                "description": "Whether to send the JSON response schema.",
+                "support": true
+              },
+              "thinkingConfig": {
+                "description": "Thinking budget, level, and thought output.",
+                "support": true
+              },
+              "threshold": {
+                "description": "Default threshold for configurable safety categories.",
+                "support": true
+              }
+            }
+          },
+          "interactions": {
+            "capabilities": {
+              "systemInput": true
+            },
+            "operation": "language"
+          }
+        },
+        "modelIDs": [
+          "gemini-helium"
+        ]
+      },
+      {
+        "endpoints": {
+          "generateContent": {
+            "capabilities": {
+              "inputs": {
                 "audio": "unknown",
                 "externalFileUrls": true,
                 "image": true
@@ -3650,6 +3900,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                 "support": {
                   "condition": "Only supported on the Vertex AI API."
                 }
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
               },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
@@ -3789,6 +4043,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
                 "description": "Enable timestamp understanding for audio.",
                 "support": true
               },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
+                "support": true
+              },
               "cachedContent": {
                 "description": "Cached content to use as request context.",
                 "support": true
@@ -3921,6 +4179,10 @@ private let publishedModelCatalog = try! AIModelCapabilityCatalog(
             "providerOptions": {
               "audioTimestamp": {
                 "description": "Enable timestamp understanding for audio.",
+                "support": "unknown"
+              },
+              "cacheControl": {
+                "description": "Request-level context caching control.",
                 "support": "unknown"
               },
               "cachedContent": {

@@ -9,12 +9,14 @@ public struct GoogleInteractionsFileOptions: Equatable, Sendable {
     }
 
     public enum Processing: Equatable, Sendable {
+        case auto
         case agentic
         case `static`
         case selection(StaticSelection)
 
         var jsonValue: JSONValue {
             switch self {
+            case .auto: "auto"
             case .agentic: "agentic"
             case .static: "static"
             case let .selection(value): value.jsonValue
@@ -163,9 +165,9 @@ func googleInteractionsFileFields(
 }
 
 private func googleInteractionsProcessing(_ raw: JSONValue) throws -> JSONValue {
-    if googleStringIn(["agentic", "static"])(raw) { return raw }
+    if googleStringIn(["auto", "agentic", "static"])(raw) { return raw }
     guard let object = raw.objectValue, object["type"]?.stringValue == "static" else {
-        throw googleInvalidFileOption("processing", expected: "agentic, static, or a static selection")
+        throw googleInvalidFileOption("processing", expected: "auto, agentic, static, or a static selection")
     }
     let options = try googleInspectionObject(raw, argument: "processing", fields: [
         ("startOffset", googleValidInteractionOffset),

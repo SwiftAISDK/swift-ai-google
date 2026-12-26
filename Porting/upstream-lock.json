@@ -3,13 +3,13 @@
   "packages": [
     {
       "name": "@ai-sdk/google",
-      "reviewedVersion": "4.0.139",
+      "reviewedVersion": "4.0.149",
       "ledgerKind": "provider",
-      "evidence": "Packages/swift-ai-google/Porting/upstream-tests.json and Docs/Archive/WeeklyUpstreamAudit20261213.json",
+      "evidence": "Packages/swift-ai-google/Porting/map.json and the package test suite. Matching-release comparison for 4.0.139 to 4.0.149.",
       "reviewStatus": "imported-reviewed-with-gaps",
-      "archiveIntegrity": "sha512-VXhPsCwVp/vX5RRCR00/Y3i0l77QiKBW/2ZAHGBOrQAZAAlC05VnPBQoqN1o82rmW7Yq4qF3z6sGTdpEJ5TzWg==",
-      "sourceRef": "npm:@ai-sdk/google@4.0.139",
-      "testRef": "2c6308e770ace7cbce9d83e953e123571b5119ba",
+      "archiveIntegrity": "sha512-3Ojtf8AR4fAy7beuJQAt143oUWCEByVDyEEjWGQlOvaDrXKGYDnXCPUbDhjba7NvNgnmcab1wyjPbNqk1vobBA==",
+      "sourceRef": "npm:@ai-sdk/google@4.0.149",
+      "testRef": "a57710c493348f2f5f67140938910ea2d23fbfee",
       "testRefRelationship": "matching-release",
       "contractFamilies": [
         "DecisionModelV4",
@@ -24,7 +24,7 @@
         "TranscriptionModelV4",
         "VideoModelV4"
       ],
-      "contractReview": "Support Gemini Nano Banana 3, 8K output, image tasks, base images and masks. Preserve signed built-in tool calls, errors and MCP identity in Interactions history and streams. Image references are language model file options. The image model still rejects a separate mask. Unknown provider-executed tools are dropped with warnings. Client functions retain their own step types."
+      "contractReview": "Add Gemini Helium and Decisions 2, Gemini Live Interactions, per-file processing and cache controls. Validate upload and realtime token responses at public endpoints. Swift uses typed URL references, native event streams and explicit turn detection."
     }
   ]
 }

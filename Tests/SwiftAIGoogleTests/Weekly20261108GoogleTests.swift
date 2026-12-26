@@ -135,6 +135,20 @@ import SwiftAITransport
         try GoogleGenerativeAIProvider(configuration: .init(apiKey: "key", baseURL: "https://example.com/prefix/v1beta", headers: ["x-custom": "yes"], transport: transport)).realtimeModel("gemini-3.8-live-extended-thinking")
     }
 
+    @Test func malformedRealtimeTokenDoesNotExposeAPIKey() async throws {
+        let transport = RecordingTransport(response: jsonResponse("{}"))
+        let model = try GoogleGenerativeAIProvider(configuration: .init(apiKey: "test-key", transport: transport))
+            .realtimeModel("gemini-2.0-flash-live-001")
+        do {
+            _ = try await model.doCreateClientSecret(.init())
+            Issue.record("Expected an invalid token response")
+        } catch AIError.apiCall(let error) {
+            #expect(error.message == "Invalid JSON response")
+            #expect(error.url == "https://generativelanguage.googleapis.com/v1alpha/auth_tokens")
+            #expect(!String(reflecting: error).contains("test-key"))
+        }
+    }
+
     @Test func serverConnectionAndClientSecretUseDistinctEndpoints() async throws {
         let transport = RecordingTransport(response: jsonResponse(#"{"name":"auth_tokens/test","expireTime":"2030-01-01T00:00:00Z"}"#))
         let model = try model(transport)

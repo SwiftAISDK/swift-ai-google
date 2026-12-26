@@ -79,6 +79,7 @@ public func googleExtraBodyWithoutToolChoice(_ extraBody: [String: JSONValue]) -
         "audioTimestamp",
         "safetySettings",
         "cachedContent",
+        "cacheControl",
         "labels",
         "serviceTier",
         "continuationToken",

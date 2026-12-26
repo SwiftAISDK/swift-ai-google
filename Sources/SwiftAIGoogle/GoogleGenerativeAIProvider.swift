@@ -19,7 +19,7 @@ public final class GoogleGenerativeAIProvider: AIProvider, AIEvaluationProvider,
         var headers = normalizeHeaders(settings.headers)
         headers["x-goog-api-key"] = headers["x-goog-api-key"] ?? key
         // Upstream appends the SDK user agent for every provider name.
-        headers = withUserAgentSuffix(headers, "ai-sdk-google/4.0.139")
+        headers = withUserAgentSuffix(headers, "ai-sdk-google/4.0.149")
         let baseURL = withoutTrailingSlash(settings.baseURL ?? "https://generativelanguage.googleapis.com/v1beta")
         var configuration = GoogleModelConfiguration(
             http: AIProviderHTTPClient(providerID: providerID, headers: headers, transport: settings.transport, credentialResolver: credential,
@@ -93,6 +93,20 @@ public final class GoogleGenerativeAIProvider: AIProvider, AIEvaluationProvider,
     /// Gemini Live over a native WebSocket. Mint client secrets on a trusted server.
     public func realtimeModel(_ modelID: String) -> GoogleRealtimeModel {
         GoogleRealtimeModel(modelID: modelID, config: config)
+    }
+
+    /// Select the server-side Interactions endpoint for turn-based or continuous audio.
+    public func realtimeModel(_ modelID: String, api: GoogleRealtimeAPI,
+                              conversation: AIRealtimeConversationMode? = nil) throws -> any AIRealtimeModelV4 {
+        switch api {
+        case .live:
+            guard conversation == nil else {
+                throw AIError.invalidArgument(argument: "conversation", message: "Google realtime conversation requires api \"interactions\".")
+            }
+            return realtimeModel(modelID)
+        case .interactions:
+            return GoogleInteractionsRealtimeModel(modelID: modelID, config: config, conversation: conversation ?? .turnBased)
+        }
     }
 
     public func speechTranslation(_ modelID: String) -> GoogleSpeechTranslationModel {

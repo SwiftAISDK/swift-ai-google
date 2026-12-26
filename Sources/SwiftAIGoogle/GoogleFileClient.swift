@@ -19,6 +19,7 @@ public final class GoogleFileClient: AIFileClient, @unchecked Sendable {
         }
         try request.abortSignal?.throwIfAborted()
         let origin = config.baseURL.hasSuffix("/v1beta") ? String(config.baseURL.dropLast("/v1beta".count)) : config.baseURL
+        let uploadEndpoint = try requireURL("\(origin)/upload/v1beta/files")
         var startHeaders = config.headers.mergingHeaders(request.headers)
         startHeaders["X-Goog-Upload-Protocol"] = "resumable"
         startHeaders["X-Goog-Upload-Command"] = "start"
@@ -31,7 +32,7 @@ public final class GoogleFileClient: AIFileClient, @unchecked Sendable {
         ])
         let startResponse = try await config.transport.send(AIHTTPRequest(
             method: "POST",
-            url: try requireURL("\(origin)/upload/v1beta/files"),
+            url: uploadEndpoint,
             headers: startHeaders,
             body: try encodeJSONBody(initBody),
             abortSignal: request.abortSignal
@@ -56,8 +57,7 @@ public final class GoogleFileClient: AIFileClient, @unchecked Sendable {
         guard (200..<300).contains(uploadResponse.statusCode) else {
             throw config.httpStatusError( uploadResponse)
         }
-        var raw = try uploadResponse.jsonValue()
-        var file = raw["file"] ?? raw
+        var (raw, file) = try googleFileResponse(uploadResponse, endpoint: uploadEndpoint, wrapped: true)
         var metadataResponse = uploadResponse
 
         let started = DispatchTime.now().uptimeNanoseconds
@@ -76,8 +76,7 @@ public final class GoogleFileClient: AIFileClient, @unchecked Sendable {
             guard (200..<300).contains(statusResponse.statusCode) else {
                 throw config.httpStatusError( statusResponse)
             }
-            file = try statusResponse.jsonValue()
-            raw = file
+            (raw, file) = try googleFileResponse(statusResponse, endpoint: uploadEndpoint, wrapped: false)
             metadataResponse = statusResponse
         }
         if file["state"]?.stringValue == "FAILED" {
@@ -93,6 +92,19 @@ public final class GoogleFileClient: AIFileClient, @unchecked Sendable {
             requestMetadata: googleFileUploadRequestMetadata(request),
             responseMetadata: aiResponseMetadata(from: raw, response: metadataResponse)
         )
+    }
+
+    private func googleFileResponse(_ response: AIHTTPResponse, endpoint: URL, wrapped: Bool) throws -> (JSONValue, JSONValue) {
+        let raw = try? response.jsonValue()
+        let file = wrapped ? raw?["file"] : raw
+        let optionalKeys = ["displayName", "mimeType", "sizeBytes", "createTime", "updateTime", "expirationTime", "sha256Hash"]
+        guard let raw, let file,
+              ["name", "uri", "state"].allSatisfy({ file[$0]?.stringValue != nil }),
+              optionalKeys.allSatisfy({ file[$0] == nil || file[$0] == .null || file[$0]?.stringValue != nil }) else {
+            // The resumable URL grants access to the session. Report the public endpoint.
+            throw googleInvalidJSONResponse(response, provider: providerID, endpoint: endpoint)
+        }
+        return (raw, file)
     }
 }
 

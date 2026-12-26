@@ -3,6 +3,14 @@ import SwiftAIProvider
 import SwiftAITransport
 import SwiftAIProviderUtilities
 
+/// Use the public endpoint for malformed responses from credential-bearing URLs.
+func googleInvalidJSONResponse(_ response: AIHTTPResponse, provider: String, endpoint: URL) -> AIError {
+    var error = AIAPICallError(provider: provider, url: endpoint.absoluteString,
+        statusCode: response.statusCode, responseHeaders: response.headers, responseBody: response.bodyText)
+    error.message = "Invalid JSON response"
+    return .apiCall(error)
+}
+
 public struct GoogleProviderSettings: Sendable {
     public var apiKey: String?
     /// Resolves a fresh API key immediately before each provider request.

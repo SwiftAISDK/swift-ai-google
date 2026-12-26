@@ -11,6 +11,13 @@ public struct GoogleFilePartOptions: Equatable, Sendable {
         case high = "MEDIA_RESOLUTION_HIGH"
     }
 
+    /// Select how Gemini processes a video file in GenerateContent.
+    public enum MediaProcessing: String, Sendable {
+        case auto = "AUTO"
+        case agentic = "AGENTIC"
+        case `static` = "STATIC"
+    }
+
     public struct DocumentMetadata: Equatable, Sendable {
         public enum ContentLayer: String, Sendable {
             case pageImage = "PAGE_IMAGE"
@@ -89,6 +96,9 @@ public struct GoogleFilePartOptions: Equatable, Sendable {
 
     public var imageReferenceType: ImageReferenceType?
     public var mediaResolution: MediaResolution?
+    /// MIME type for a remote file supplied through AIContentPart.imageURL.
+    public var mimeType: String?
+    public var mediaProcessing: MediaProcessing?
     public var documentMetadata: DocumentMetadata?
     public var spreadsheetMetadata: SpreadsheetMetadata?
     public var audioMetadata: AudioMetadata?
@@ -96,6 +106,8 @@ public struct GoogleFilePartOptions: Equatable, Sendable {
 
     public init(
         mediaResolution: MediaResolution? = nil,
+        mediaProcessing: MediaProcessing? = nil,
+        mimeType: String? = nil,
         documentMetadata: DocumentMetadata? = nil,
         spreadsheetMetadata: SpreadsheetMetadata? = nil,
         audioMetadata: AudioMetadata? = nil,
@@ -104,6 +116,8 @@ public struct GoogleFilePartOptions: Equatable, Sendable {
     ) {
         self.imageReferenceType = imageReferenceType
         self.mediaResolution = mediaResolution
+        self.mediaProcessing = mediaProcessing
+        self.mimeType = mimeType
         self.documentMetadata = documentMetadata
         self.spreadsheetMetadata = spreadsheetMetadata
         self.audioMetadata = audioMetadata
@@ -114,6 +128,8 @@ public struct GoogleFilePartOptions: Equatable, Sendable {
         .object([
             "imageMetadata": imageReferenceType.map { .object(["referenceType": .string($0.rawValue)]) },
             "mediaResolution": mediaResolution.map { .object(["level": .string($0.rawValue)]) },
+            "mimeType": mimeType.map(JSONValue.string),
+            "mediaProcessing": mediaProcessing.map { .string($0.rawValue) },
             "documentMetadata": documentMetadata?.jsonValue,
             "spreadsheetMetadata": spreadsheetMetadata?.jsonValue,
             "audioMetadata": audioMetadata?.jsonValue,
@@ -149,6 +165,12 @@ func googleFilePartFields(
         ])
     ]
     var result: [String: JSONValue] = [:]
+    if let value = options["mediaProcessing"] {
+        guard let mode = value.stringValue, GoogleFilePartOptions.MediaProcessing(rawValue: mode) != nil else {
+            throw googleInvalidFileOption("mediaProcessing", expected: "AUTO, AGENTIC or STATIC")
+        }
+        result["mediaProcessing"] = value
+    }
     for (key, fields) in specs {
         guard let value = options[key], value != .null else { continue }
         let validated = try googleInspectionObject(value, argument: key, fields: fields)
